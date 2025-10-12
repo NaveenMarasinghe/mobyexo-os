@@ -1,0 +1,36 @@
+# Installation Instructions
+
+# Linux/Ubuntu
+
+## Running MobyDick on Linux
+To configure grub and boot on Linux, run build.sh script.
+
+```
+$ ./build.sh
+```
+To emulate on linux using qemu, run build_qemu.sh script.
+
+```
+$ ./build_qemu.sh
+
+
+# Mac/OSX
+[build scripts tested on OSX 10.xx (ElCapitan)]
+
+## Installing Tools (32bit)
+To install (32bit) dependencies for running MobyDick on OSX 
+use install_tools script. This will install binutils, 
+gcc toolchain and qemu 
+
+```
+$ ./install_tools.sh /path/to/install 
+$ export PATH=/path/to/install/bin:$PATH 
+```
+
+## Running MobyDick on OSX
+To emulate on mac/osx using qemu, run build_qemu.sh script.
+
+```
+$ ./build_qemu.sh
+```
+
