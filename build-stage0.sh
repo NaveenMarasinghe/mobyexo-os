@@ -46,7 +46,7 @@ EOF
 	sudo mkdir -p "$BOOT_DIR/grub2"
 	sudo cp grub.cfg "$BOOT_DIR/grub2"
 	sudo cp -rf /boot/efi "$BOOT_DIR"
-	sudo grub2-install --force --target=x86_64-efi --efi-directory="${BOOT_DIR}/efi" --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
+	sudo grub-install --force --target=x86_64-efi --efi-directory="${BOOT_DIR}/efi" --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
         sudo umount "$IMG_DIR/mnt"
         sudo kpartx -d "${KERNEL_IMG}"
         sync
