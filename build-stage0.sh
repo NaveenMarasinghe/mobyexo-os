@@ -31,6 +31,10 @@ INCLUDES="-I. -I $SRC_ROOT -I $SRC_ROOT/include -I $SRC_ROOT/memory -I $SRC_ROOT
 DISABLED_WARNINGS="-Wno-missing-braces"
 
 function linux_build_filesystem() {
+	# Clean up any existing loop devices for this image
+	sudo kpartx -d "${KERNEL_IMG}" 2>/dev/null || true
+	sudo losetup -d $(losetup -j "${KERNEL_IMG}" | cut -d: -f1) 2>/dev/null || true
+	
 	dd if=/dev/zero of="${KERNEL_IMG}" bs=1 count=0 seek=30M
         sudo parted -s "${KERNEL_IMG}" -s mklabel msdos
         sudo parted -s "${KERNEL_IMG}" mkpart primary ext2 1 28
