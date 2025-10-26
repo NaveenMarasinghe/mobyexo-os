@@ -46,9 +46,10 @@ kend:
  *	Enter the Kernel	*
  ********************************/
 _start:
-	movq	stack_top@GOTPCREL(%rip), %rsp
-	movq	%rsp, %rbp
-
+	# Setup stack for 64-bit mode
+	leaq stack_top(%rip), %rsp
+	movq %rsp, %rbp
+	
         callq set_segment_regs
 	callq kernel_main
 
