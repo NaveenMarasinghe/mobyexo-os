@@ -35,22 +35,33 @@ function linux_build_filesystem() {
 	sudo kpartx -d "${KERNEL_IMG}" 2>/dev/null || true
 	sudo losetup -d $(losetup -j "${KERNEL_IMG}" | cut -d: -f1) 2>/dev/null || true
 	
+	# Remove any existing image file
+	rm -f "${KERNEL_IMG}"
+	
 	dd if=/dev/zero of="${KERNEL_IMG}" bs=1 count=0 seek=30M
         sudo parted -s "${KERNEL_IMG}" -s mklabel msdos
-        sudo parted -s "${KERNEL_IMG}" mkpart primary ext2 1 28
+        sudo parted -s "${KERNEL_IMG}" mkpart primary ext2 1 29
         sudo parted -s "${KERNEL_IMG}" set 1 boot on 
-        LOOP_DEV=$(sudo kpartx -av "${KERNEL_IMG}" |  egrep -o 'loop[0-9]+p[0-9]+')
+        LOOP_DEV=$(sudo kpartx -av "${KERNEL_IMG}" | egrep -o 'loop[0-9]+p[0-9]+')
+        
+        # Wait a moment for device nodes to be created
+        sleep 1
+        
+        # Format boot partition as ext4
 	sudo ${MKFS_EXT2} "/dev/mapper/${LOOP_DEV}" <<EOF
 y
 EOF
+
 	sudo mount "/dev/mapper/${LOOP_DEV}" "$IMG_DIR/mnt"
 	BOOT_DIR="$IMG_DIR/mnt/boot"
 	sudo mkdir $BOOT_DIR
+	
 	sudo cp mobydick.elf $BOOT_DIR
-	sudo mkdir -p "$BOOT_DIR/grub2"
-	sudo cp grub.cfg "$BOOT_DIR/grub2"
-	sudo cp -rf /boot/efi "$BOOT_DIR"
-	sudo grub-install --force --target=x86_64-efi --efi-directory="${BOOT_DIR}/efi" --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
+	sudo mkdir -p "$BOOT_DIR/grub"
+	sudo cp grub.cfg "$BOOT_DIR/grub"
+	
+	sudo grub-install --force --target=i386-pc --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
+	
         sudo umount "$IMG_DIR/mnt"
         sudo kpartx -d "${KERNEL_IMG}"
         sync
@@ -159,10 +170,15 @@ $OBJCOPY --only-keep-debug "$KERNEL.elf" "$KERNEL.sym"
 $OBJCOPY -O binary "$KERNEL.elf" "$KERNEL.bin"
 
 cat > ./grub.cfg <<EOF
-menuentry "MobyDick" { multiboot /boot/$KERNEL.elf}
-root=(hd0,msdos1)
-prefix=(hd0,msdos1)/boot/grub2
+set default=0
+set timeout=5
+insmod multiboot
 insmod normal
+
+menuentry "MobyDick OS" {
+    multiboot /boot/$KERNEL.elf
+    boot
+}
 EOF
 
 mkdir -p "$IMG_DIR/mnt"
