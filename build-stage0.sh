@@ -31,6 +31,12 @@ INCLUDES="-I. -I $SRC_ROOT -I $SRC_ROOT/include -I $SRC_ROOT/memory -I $SRC_ROOT
 DISABLED_WARNINGS="-Wno-missing-braces"
 
 function linux_build_filesystem() {
+	# Clean up any previous mounts and loop devices
+	echo "Cleaning up previous build artifacts..."
+	sudo umount "$IMG_DIR/mnt" 2>/dev/null || true
+	sudo kpartx -d "${KERNEL_IMG}" 2>/dev/null || true
+	rm -f "${KERNEL_IMG}"
+	
 	dd if=/dev/zero of="${KERNEL_IMG}" bs=1 count=0 seek=30M
         sudo parted -s "${KERNEL_IMG}" -s mklabel msdos
         sudo parted -s "${KERNEL_IMG}" mkpart primary ext2 1 28
@@ -43,10 +49,23 @@ EOF
 	BOOT_DIR="$IMG_DIR/mnt/boot"
 	sudo mkdir $BOOT_DIR
 	sudo cp mobydick.elf $BOOT_DIR
-	sudo mkdir -p "$BOOT_DIR/grub2"
-	sudo cp grub.cfg "$BOOT_DIR/grub2"
-	sudo cp -rf /boot/efi "$BOOT_DIR"
-	sudo grub2-install --force --target=x86_64-efi --efi-directory="${BOOT_DIR}/efi" --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
+	sudo mkdir -p "$BOOT_DIR/grub"
+	sudo cp grub.cfg "$BOOT_DIR/grub/grub.cfg"
+	if [ -d /boot/efi ]; then
+		sudo cp -rf /boot/efi "$BOOT_DIR"
+		sudo grub2-install --force --target=x86_64-efi --efi-directory="${BOOT_DIR}/efi" --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
+	else
+		echo "Warning: /boot/efi not found, installing GRUB in legacy BIOS mode"
+		# Install GRUB for legacy BIOS boot
+		if command -v grub2-install &> /dev/null; then
+			sudo grub2-install --force --target=i386-pc --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
+		elif command -v grub-install &> /dev/null; then
+			sudo grub-install --force --target=i386-pc --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
+		else
+			echo "Error: GRUB installation command not found"
+			exit 1
+		fi
+	fi
         sudo umount "$IMG_DIR/mnt"
         sudo kpartx -d "${KERNEL_IMG}"
         sync
@@ -155,10 +174,16 @@ $OBJCOPY --only-keep-debug "$KERNEL.elf" "$KERNEL.sym"
 $OBJCOPY -O binary "$KERNEL.elf" "$KERNEL.bin"
 
 cat > ./grub.cfg <<EOF
-menuentry "MobyDick" { multiboot /boot/$KERNEL.elf}
-root=(hd0,msdos1)
-prefix=(hd0,msdos1)/boot/grub2
+set root=(hd0,msdos1)
+set prefix=(hd0,msdos1)/boot/grub
+
+insmod multiboot
 insmod normal
+
+menuentry "MobyDick" {
+    multiboot /boot/$KERNEL.elf
+    boot
+}
 EOF
 
 mkdir -p "$IMG_DIR/mnt"

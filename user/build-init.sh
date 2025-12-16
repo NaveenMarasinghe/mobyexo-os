@@ -31,7 +31,7 @@ DEBUG_FLAGS="-g" #-DZONE_MEM_DEBUG"
 CFLAGS="$BUILD_FLAGS $ARCH $DEBUG_FLAGS -O1 -fPIC -mno-sse -ffreestanding -nostdlib -fno-strict-aliasing -fno-stack-protector -std=gnu99 -Wall -Wextra -Wno-unused-parameter"
 LDFLAGS="-ffreestanding -nostdlib -static"
 LIBS="-lgcc"
-INCLUDES="-I. -I $SRC_ROOT/init -I $SRC_ROOT/libc/include -I $SRC_ROOT/libc/include/kernel -I $SRC_ROOT/sched/simple-rr"
+INCLUDES="-I. -I $SRC_ROOT/init -I $SRC_ROOT/libc/include -I $SRC_ROOT/libc/include/kernel -I $SRC_ROOT/sched/simple-rr -I $SRC_ROOT/../include"
 DISABLED_WARNINGS="-Wno-missing-braces"
 
 pushd "$SRC_ROOT/libc"
@@ -50,7 +50,7 @@ popd
 pushd "$SRC_ROOT/init"
 $CC $CFLAGS -fPIE -c init_start.S $INCLUDES
 $CC $CFLAGS -fPIE -c init.c $INCLUDES
-$CC $CFLAGS -pie -N -T init.ld -o init init.o init_start.o "$SRC_ROOT/libc/libc.a" "$SRC_ROOT/sched/simple-rr/libsched-srr.a" $LIBS
+$CC $ARCH $CFLAGS -pie -N -T init.ld -o init init.o init_start.o "$SRC_ROOT/libc/libc.a" "$SRC_ROOT/sched/simple-rr/libsched-srr.a" $LIBS
 $OBJCOPY --only-keep-debug init init.sym
 $OBJCOPY -I binary -O elf64-x86-64 -B i386 init init-blob.o 
 popd
