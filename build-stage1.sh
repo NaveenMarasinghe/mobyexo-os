@@ -17,7 +17,9 @@ echo $OBJCOPY
 SRC_ROOT=`pwd`
 IMG_DIR="$SRC_ROOT/sysimage"
 USER_DIR="$SRC_ROOT/user"
-INIT_BIN="$USER_DIR/init/init-blob.o"
+#INIT_BIN="$USER_DIR/init/init-blob.o"
+#INIT_BIN="$USER_DIR/testio/testio-blob.o"
+INIT_BIN="$USER_DIR/shell/shell-blob.o"
 KERNEL="mobydick-stage1"
 
 STAGE_DEF="-DSTAGE_1"
@@ -89,6 +91,8 @@ $CC $CFLAGS -c syscall_exit.c $INCLUDES
 $CC $CFLAGS -c syscall_signal_return.c $INCLUDES
 $CC $CFLAGS -c syscall_timer.c $INCLUDES
 $CC $CFLAGS -c syscall_ucontext.c $INCLUDES
+$CC $CFLAGS -c syscall_io.c $INCLUDES
+$CC $CFLAGS -c keyboard.c $INCLUDES
 $CC $CFLAGS -c ucontext.S $INCLUDES 
 $CC $CFLAGS -c user.c $INCLUDES
 $CC $CFLAGS -c signal.c $INCLUDES
@@ -122,7 +126,9 @@ popd
 
 pushd $USER_DIR
 pwd
-./build-init.sh
+#./build-init.sh
+#./build-testio.sh
+./build-shell.sh
 popd
 
 $CC -I "$SRC_ROOT/boot" $LDFLAGS -N -T linker-stage1.ld -o "$KERNEL.elf" \
@@ -149,6 +155,8 @@ $CC -I "$SRC_ROOT/boot" $LDFLAGS -N -T linker-stage1.ld -o "$KERNEL.elf" \
 	"$SRC_ROOT/kernel/syscall_signal_return.o" \
 	"$SRC_ROOT/kernel/syscall_timer.o" \
 	"$SRC_ROOT/kernel/syscall_ucontext.o" \
+	"$SRC_ROOT/kernel/syscall_io.o" \
+	"$SRC_ROOT/kernel/keyboard.o" \
 	"$SRC_ROOT/kernel/ucontext.o" \
 	"$SRC_ROOT/kernel/user.o" \
 	"$SRC_ROOT/kernel/signal.o" \

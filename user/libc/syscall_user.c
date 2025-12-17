@@ -48,6 +48,22 @@ int foo(int foonum) {
     return EMIT_SYSENTER_SYSCALL_NAME(foo)(foonum);
 }
 
+//I/O Syscalls
+DEFINE_SYSCALL(SYSCALL_READ, 3, read);
+int read(int fd, void *buf, size_t count) {
+    return EMIT_SYSENTER_SYSCALL_NAME(read)(fd, buf, count);
+}
+
+DEFINE_SYSCALL(SYSCALL_WRITE, 3, write);
+int write(int fd, const void *buf, size_t count) {
+    return EMIT_SYSENTER_SYSCALL_NAME(write)(fd, buf, count);
+}
+
+DEFINE_SYSCALL(SYSCALL_GETCHAR, 1, getchar);
+int getchar(void) {
+    return EMIT_SYSENTER_SYSCALL_NAME(getchar)(0);
+}
+
 //Process Management Syscalls
 DEFINE_SYSCALL(SYSCALL_EXIT, 1, exit);
 int exit(int code) {

@@ -13,6 +13,7 @@
 #include <syscall_signal_return.h>
 #include <syscall_timer.h>
 #include <syscall_ucontext.h>
+#include <syscall_io.h>
 
 void* syscall_tbl[NR_SYSCALLS];
 
@@ -169,6 +170,9 @@ int init_syscalls(const void*  data) {
     syscall_tbl[SYSCALL_EXIT] = syscall_exit;
     syscall_tbl[SYSCALL_SIGNAL_RETURN] = syscall_signal_return;
     syscall_tbl[SYSCALL_FOO] = foo;
+    syscall_tbl[SYSCALL_READ] = syscall_read;
+    syscall_tbl[SYSCALL_WRITE] = syscall_write;
+    syscall_tbl[SYSCALL_GETCHAR] = syscall_getchar;
     syscall_tbl[SYSCALL_TIMER_CREATE] = syscall_timer_create;
     syscall_tbl[SYSCALL_TIMER_GETTIME] = syscall_timer_gettime;
     syscall_tbl[SYSCALL_TIMER_SETTIME] = syscall_timer_settime;

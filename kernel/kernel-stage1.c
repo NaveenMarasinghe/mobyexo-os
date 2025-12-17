@@ -102,6 +102,32 @@ void kernel_main() {
     set_clocks();
 
     apic_timer_init();
+    
+    // Initialize PS/2 controller
+    extern int i8042_init(void);
+    printk("Initializing PS/2 controller...\n");
+    if (i8042_init() == 0) {
+        printk("PS/2 controller initialized successfully.\n");
+        
+        // Read back configuration to verify interrupts are enabled
+        outb(0x20, 0x64);  // Read command byte
+        delay(10);
+        if (inb(0x64) & 0x1) {  // Check if output buffer is full
+            uint8_t config = inb(0x60);
+            printk("i8042 config byte: 0x%x (Port1 IRQ %s)\n", 
+                   config, (config & 0x1) ? "ENABLED" : "DISABLED");
+        }
+    } else {
+        printk("Warning: PS/2 controller initialization failed.\n");
+    }
+    
+    // Initialize keyboard system
+    extern void keyboard_init(void);
+    extern void keyboard_interrupt_init(void);
+    keyboard_init();
+    keyboard_interrupt_init();
+    printk("Keyboard initialized (polling mode - QEMU workaround).\n");
+    
     int_enable();
 #ifdef __KTEST_APIC_TIMER__
     test_apic_timer();
@@ -176,8 +202,12 @@ void load_banner() {
 }
 
 void launch_user() {
-    extern addr_t _binary_init_start;
-    task_t *tsk = exec_user2((void*)&_binary_init_start);
+    //extern addr_t _binary_init_start;
+    //task_t *tsk = exec_user2((void*)&_binary_init_start);
+    //extern addr_t _binary_testio_start;
+    //task_t *tsk = exec_user2((void*)&_binary_testio_start);
+    extern addr_t _binary_shell_start;
+    task_t *tsk = exec_user2((void*)&_binary_shell_start);
     tsk = tsk;
 }
 

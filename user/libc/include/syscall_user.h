@@ -69,6 +69,40 @@ void syscall_sysexit();
 DECL_SYSCALL(1, foo);
 int foo(int);
 
+//I/O SYSCALLS
+DECL_SYSCALL(3, read);
+DECL_SYSCALL(3, write);
+DECL_SYSCALL(0, getchar);
+
+/*
+ * name: read
+ * description: Read data from a file descriptor
+ * args:
+ *      - fd: File descriptor (0 for stdin)
+ *      - buf: Buffer to read into
+ *      - count: Number of bytes to read
+ * returns: Number of bytes read, or -1 on error
+ */
+int read(int fd, void *buf, size_t count);
+
+/*
+ * name: write
+ * description: Write data to a file descriptor
+ * args:
+ *      - fd: File descriptor (1 for stdout, 2 for stderr)
+ *      - buf: Buffer to write from
+ *      - count: Number of bytes to write
+ * returns: Number of bytes written, or -1 on error
+ */
+int write(int fd, const void *buf, size_t count);
+
+/*
+ * name: getchar
+ * description: Get a single character from stdin (blocking)
+ * returns: Character read, or -1 on error
+ */
+int getchar(void);
+
 //PROCESS MANAGEMENT SYSCALLS
 DECL_SYSCALL(1, exit);
 DECL_SYSCALL(0, signal_return);

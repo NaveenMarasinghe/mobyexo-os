@@ -42,8 +42,9 @@ out:
 
 
 void reload_user(task_t *task) {
-   extern addr_t _binary_init_start;
-   task_copy_pages(task, (void*)task->elf_base_addr, &_binary_init_start); 
+   //extern addr_t _binary_init_start;
+   //task_copy_pages(task, (void*)task->elf_base_addr, &_binary_init_start); 
+   task_copy_pages(task, (void*)task->elf_base_addr, (void*)task->image_base_addr); 
    switch_to_user(task);
 }
 
