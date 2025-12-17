@@ -10,10 +10,7 @@ PHDRS
 
 SECTIONS
 {
-        /*. = 0x800000;*/
-	/*. = 0x0;*/
-
-	. = SIZEOF_HEADERS;
+	. = 0x804000;
 
 	.text BLOCK(4K) : ALIGN(4K)
 	{

@@ -46,9 +46,9 @@ DEBUG_FLAGS="$DEBUG_FLAGS -D__KTIMER_PROFILE__"
 #KTESTS="$APIC_TEST_ON"
 KTESTS="" #"$KTIMER_TEST_ON" #"$CLK_TEST_ON" 
 
-CFLAGS="$BUILD_FLAGS $ARCH $DEBUG_FLAGS -mno-sse -fpic -ffreestanding -nostdlib -O1 -fno-strict-aliasing -fno-stack-protector -std=gnu99 -Wall -Wextra -Wno-unused-parameter"
+CFLAGS="$BUILD_FLAGS $ARCH $DEBUG_FLAGS -mno-sse -fno-pie -ffreestanding -nostdlib -O1 -fno-strict-aliasing -fno-stack-protector -std=gnu99 -Wall -Wextra -Wno-unused-parameter"
 
-LDFLAGS="-pie -N -ffreestanding -nostdlib"
+LDFLAGS="-no-pie -N -ffreestanding -nostdlib"
 LIBS="-lgcc"
 INCLUDES="-I. -I $SRC_ROOT -I $SRC_ROOT/include -I $SRC_ROOT/memory -I $SRC_ROOT/kernel"
 DISABLED_WARNINGS="-Wno-missing-braces"

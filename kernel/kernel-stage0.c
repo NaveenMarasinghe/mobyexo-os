@@ -86,7 +86,7 @@ task_t* task_load_stage1_kernel() {
         goto out;
     }
     task->image_base_addr = 0x800000;
-    int status = task_load_image(task, (void*)&mem_hole, ELF_PIE);
+    int status = task_load_image(task, (void*)&mem_hole, 0);
     if (status) {
         printk("Failed launching stage-1 kernel!\n");
         goto out;

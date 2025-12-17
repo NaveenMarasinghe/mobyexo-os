@@ -51,19 +51,27 @@ void kernel_main() {
     printk("Kernel end at:                  0x%x\n", &kend);
     printk("Kernel size at Stage-1:         %l bytes\n", kernel_size_bytes);
     printk("\n");
+    printk("Initializing 8259A PIC...\n");
     init_8259A(0x20, 0x28);
+    printk("8259A PIC initialized.\n");
 
+    printk("Initializing startup modules...\n");
     startup_module_init();
+    printk("Startup modules initialized.\n");
+    printk("Initializing startup devices...\n");
     if (startup_device_init() < 0) {
-        printk("Failed to statrup device initialization\n");
+        printk("Failed to startup device initialization\n");
         hcf();
     }
+    printk("Startup devices initialized.\n");
 
     //remap memory
+    printk("Remapping memory...\n");
     if (remap_memory()) {
         printk("Failed to remap memory\n");
         hcf();
     }
+    printk("Memory remapped successfully.\n");
 
     //setup following interrupt handlers...
     unregister_interrupt_handler(0xe);
