@@ -51,21 +51,20 @@ EOF
 	sudo cp mobydick.elf $BOOT_DIR
 	sudo mkdir -p "$BOOT_DIR/grub"
 	sudo cp grub.cfg "$BOOT_DIR/grub/grub.cfg"
-	if [ -d /boot/efi ]; then
-		sudo cp -rf /boot/efi "$BOOT_DIR"
-		sudo grub2-install --force --target=x86_64-efi --efi-directory="${BOOT_DIR}/efi" --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
+	
+	# Detect which GRUB install command is available
+	if command -v grub2-install &> /dev/null; then
+		GRUB_INSTALL="grub2-install"
+	elif command -v grub-install &> /dev/null; then
+		GRUB_INSTALL="grub-install"
 	else
-		echo "Warning: /boot/efi not found, installing GRUB in legacy BIOS mode"
-		# Install GRUB for legacy BIOS boot
-		if command -v grub2-install &> /dev/null; then
-			sudo grub2-install --force --target=i386-pc --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
-		elif command -v grub-install &> /dev/null; then
-			sudo grub-install --force --target=i386-pc --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
-		else
-			echo "Error: GRUB installation command not found"
-			exit 1
-		fi
+		echo "Error: GRUB installation command not found (neither grub2-install nor grub-install)"
+		exit 1
 	fi
+	
+	# Always use legacy BIOS mode for simplicity and compatibility
+	echo "Installing GRUB in legacy BIOS mode (i386-pc)"
+	sudo $GRUB_INSTALL --force --target=i386-pc --boot-directory=$BOOT_DIR "${KERNEL_IMG}"
         sudo umount "$IMG_DIR/mnt"
         sudo kpartx -d "${KERNEL_IMG}"
         sync
