@@ -33,18 +33,12 @@ void strcpy(char *dest, const char *src) {
 // Built-in command implementations
 int cmd_help(char **args);
 int cmd_echo(char **args);
-int cmd_clear(char **args);
-int cmd_exit(char **args);
 
 // Command strings at file scope (initialized to put in .data, not .bss)
 static char help_name[5] = {0};
 static char echo_name[5] = {0};
-static char clear_name[6] = {0};
-static char exit_name[5] = {0};
 static char help_desc[30] = {0};
 static char echo_desc[30] = {0};
-static char clear_desc[20] = {0};
-static char exit_desc[20] = {0};
 
 // Command table
 struct {
@@ -57,23 +51,15 @@ void init_commands(void) {
     // Manually initialize command name strings
     help_name[0] = 'h'; help_name[1] = 'e'; help_name[2] = 'l'; help_name[3] = 'p'; help_name[4] = '\0';
     echo_name[0] = 'e'; echo_name[1] = 'c'; echo_name[2] = 'h'; echo_name[3] = 'o'; echo_name[4] = '\0';
-    clear_name[0] = 'c'; clear_name[1] = 'l'; clear_name[2] = 'e'; clear_name[3] = 'a'; clear_name[4] = 'r'; clear_name[5] = '\0';
-    exit_name[0] = 'e'; exit_name[1] = 'x'; exit_name[2] = 'i'; exit_name[3] = 't'; exit_name[4] = '\0';
     
     // Manually copy help descriptions
     const char *h1 = "Display available commands";
     const char *h2 = "Echo arguments to console";
-    const char *h3 = "Clear the screen";
-    const char *h4 = "Exit the shell";
     
     for (int i = 0; h1[i]; i++) help_desc[i] = h1[i];
     help_desc[26] = '\0';
     for (int i = 0; h2[i]; i++) echo_desc[i] = h2[i];
     echo_desc[25] = '\0';
-    for (int i = 0; h3[i]; i++) clear_desc[i] = h3[i];
-    clear_desc[16] = '\0';
-    for (int i = 0; h4[i]; i++) exit_desc[i] = h4[i];
-    exit_desc[14] = '\0';
     
     // Initialize command table
     commands[0].name = help_name;
@@ -84,17 +70,9 @@ void init_commands(void) {
     commands[1].func = cmd_echo;
     commands[1].help = echo_desc;
     
-    commands[2].name = clear_name;
-    commands[2].func = cmd_clear;
-    commands[2].help = clear_desc;
-    
-    commands[3].name = exit_name;
-    commands[3].func = cmd_exit;
-    commands[3].help = exit_desc;
-    
-    commands[4].name = 0;
-    commands[4].func = 0;
-    commands[4].help = 0;
+    commands[2].name = 0;
+    commands[2].func = 0;
+    commands[2].help = 0;
 }
 
 // Test keyboard input with simulated input
@@ -175,9 +153,7 @@ void main() {
     write(1, "-------------------------------\n", 33);
     write(1, "Try typing these commands:\n", 28);
     write(1, "  - help\n", 10);
-    write(1, "  - echo Hello World\n", 22);
-    write(1, "  - clear\n", 11);
-    write(1, "  - exit\n\n", 11);
+    write(1, "  - echo Hello World\n\n", 23);
     write(1, "Waiting for your keyboard input...\n\n", 37);
 #endif
     
@@ -387,23 +363,5 @@ int cmd_echo(char **args) {
         write(1, args[i], strlen(args[i]));
     }
     write(1, "\n", 1);
-    return 0;
-}
-
-// Built-in command: clear
-int cmd_clear(char **args) {
-    (void)args;
-    
-    // Send ANSI escape codes to clear screen
-    write(1, "\033[2J\033[H", 7);
-    return 0;
-}
-
-// Built-in command: exit
-int cmd_exit(char **args) {
-    (void)args;
-    
-    write(1, "\nExiting MobyDick Shell. Goodbye!\n", 34);
-    exit(0);
     return 0;
 }
