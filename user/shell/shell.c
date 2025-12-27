@@ -205,7 +205,9 @@ int read_line(char *buffer, int max_len) {
         } else if (c == '\b' || c == 127) {  // Backspace or DEL
             if (pos > 0) {
                 pos--;
-                // The syscall already handles echo
+                // Manually output backspace sequence to clear character from VGA
+                // Write: backspace, space, backspace
+                write(1, "\b \b", 3);
             }
         } else if (c >= 32 && c < 127) {  // Printable character
             buffer[pos++] = c;
