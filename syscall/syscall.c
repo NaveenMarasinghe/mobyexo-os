@@ -10,6 +10,7 @@
 /* Include decls of underlying kernel functions of syscalls */
 #include <syscall_foo.h>
 #include <syscall_exit.h>
+#include <syscall_exec.h>
 #include <syscall_signal_return.h>
 #include <syscall_timer.h>
 #include <syscall_ucontext.h>
@@ -168,6 +169,7 @@ int init_syscalls(const void*  data) {
 
     //Add kernel functions to syscall table
     syscall_tbl[SYSCALL_EXIT] = syscall_exit;
+    syscall_tbl[SYSCALL_EXEC] = syscall_exec;
     syscall_tbl[SYSCALL_SIGNAL_RETURN] = syscall_signal_return;
     syscall_tbl[SYSCALL_FOO] = foo;
     syscall_tbl[SYSCALL_READ] = syscall_read;

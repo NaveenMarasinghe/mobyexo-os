@@ -15,7 +15,8 @@ OBJCOPY="${PREFIX}"objcopy
 AR="${PREFIX}"ar
 echo $OBJCOPY
 
-SRC_ROOT=`pwd`
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+SRC_ROOT="$SCRIPT_DIR"
 
 STAGE_DEF="-DSTAGE_1"
 MODE="-DLONGMODE"

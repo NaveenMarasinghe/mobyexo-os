@@ -1,0 +1,118 @@
+┌──────────────────────────────────────────────────────────────┐
+│         MOBYDICK OS - PROGRAM SWITCHING FEATURE              │
+│                    Quick Reference                            │
+└──────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════
+ SHELL COMMANDS
+═══════════════════════════════════════════════════════════════
+
+  help              - Display all available commands
+  echo <args>       - Echo arguments to console  
+  exec <program>    - Switch to a different program
+
+═══════════════════════════════════════════════════════════════
+ AVAILABLE PROGRAMS
+═══════════════════════════════════════════════════════════════
+
+  init              - Init program
+  shell             - Interactive shell (this program)
+  testio            - Test I/O program
+
+═══════════════════════════════════════════════════════════════
+ USAGE EXAMPLES
+═══════════════════════════════════════════════════════════════
+
+  Switch to testio:
+    mobydick> exec testio
+
+  Reload shell:
+    mobydick> exec shell
+
+  Switch to init:
+    mobydick> exec init
+
+  Show help:
+    mobydick> help
+
+═══════════════════════════════════════════════════════════════
+ C API (For User Programs)
+═══════════════════════════════════════════════════════════════
+
+  #include <syscall_user.h>
+
+  // Switch programs
+  exec_program(PROG_INIT);     // → Init
+  exec_program(PROG_SHELL);    // → Shell  
+  exec_program(PROG_TESTIO);   // → TestIO
+
+  // Never returns on success!
+
+═══════════════════════════════════════════════════════════════
+ BUILD COMMANDS
+═══════════════════════════════════════════════════════════════
+
+  # Rebuild kernel
+  ./build-stage1.sh
+
+  # Rebuild shell
+  ./user/build-shell.sh
+
+  # Create bootable image
+  ./build_qemu.sh
+
+  # Run in QEMU
+  qemu-system-x86_64 -drive file=mobydick.img,format=raw -m 128M
+
+═══════════════════════════════════════════════════════════════
+ IMPLEMENTATION FILES
+═══════════════════════════════════════════════════════════════
+
+  Kernel:
+    include/syscall_exec.h              - Exec syscall header
+    kernel/syscall_exec.c               - Exec implementation
+    include/syscall_num.h               - Syscall number (0x2)
+    syscall/syscall.c                   - Syscall registration
+
+  User Library:
+    user/libc/include/syscall_user_exec.h - User API
+
+  Shell:
+    user/shell/shell.c                  - Exec command
+
+  Documentation:
+    PROGRAM_SWITCHING.md                - Feature guide
+    IMPLEMENTATION_SUMMARY.md           - Implementation details
+
+═══════════════════════════════════════════════════════════════
+ HOW IT WORKS
+═══════════════════════════════════════════════════════════════
+
+  1. User types: exec testio
+  2. Shell calls: exec_program(PROG_TESTIO)
+  3. SYSENTER instruction (syscall 0x2)
+  4. Kernel: syscall_exec() → do_exec()
+  5. Free current task
+  6. Load new program binary
+  7. Jump to new program (NEVER RETURNS)
+
+═══════════════════════════════════════════════════════════════
+ KEY POINTS
+═══════════════════════════════════════════════════════════════
+
+  ✓ One-way switch (old program destroyed)
+  ✓ Three built-in programs supported
+  ✓ Clean task cleanup
+  ✓ Simple single-function API
+  ✓ Integrated with shell
+  
+  ✗ No state preservation
+  ✗ No multitasking (one program at a time)
+  ✗ Programs must be compiled into kernel
+  ✗ No arguments passing (yet)
+
+═══════════════════════════════════════════════════════════════
+
+For more information, see:
+  - PROGRAM_SWITCHING.md (usage guide)
+  - IMPLEMENTATION_SUMMARY.md (technical details)

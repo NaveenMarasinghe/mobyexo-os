@@ -33,12 +33,15 @@ void strcpy(char *dest, const char *src) {
 // Built-in command implementations
 int cmd_help(char **args);
 int cmd_echo(char **args);
+int cmd_exec(char **args);
 
 // Command strings at file scope (initialized to put in .data, not .bss)
 static char help_name[5] = {0};
 static char echo_name[5] = {0};
+static char exec_name[5] = {0};
 static char help_desc[30] = {0};
 static char echo_desc[30] = {0};
+static char exec_desc[40] = {0};
 
 // Command table
 struct {
@@ -51,15 +54,19 @@ void init_commands(void) {
     // Manually initialize command name strings
     help_name[0] = 'h'; help_name[1] = 'e'; help_name[2] = 'l'; help_name[3] = 'p'; help_name[4] = '\0';
     echo_name[0] = 'e'; echo_name[1] = 'c'; echo_name[2] = 'h'; echo_name[3] = 'o'; echo_name[4] = '\0';
+    exec_name[0] = 'e'; exec_name[1] = 'x'; exec_name[2] = 'e'; exec_name[3] = 'c'; exec_name[4] = '\0';
     
     // Manually copy help descriptions
     const char *h1 = "Display available commands";
     const char *h2 = "Echo arguments to console";
+    const char *h3 = "Execute a different program";
     
     for (int i = 0; h1[i]; i++) help_desc[i] = h1[i];
     help_desc[26] = '\0';
     for (int i = 0; h2[i]; i++) echo_desc[i] = h2[i];
     echo_desc[25] = '\0';
+    for (int i = 0; h3[i]; i++) exec_desc[i] = h3[i];
+    exec_desc[28] = '\0';
     
     // Initialize command table
     commands[0].name = help_name;
@@ -70,9 +77,13 @@ void init_commands(void) {
     commands[1].func = cmd_echo;
     commands[1].help = echo_desc;
     
-    commands[2].name = 0;
-    commands[2].func = 0;
-    commands[2].help = 0;
+    commands[2].name = exec_name;
+    commands[2].func = cmd_exec;
+    commands[2].help = exec_desc;
+    
+    commands[3].name = 0;
+    commands[3].func = 0;
+    commands[3].help = 0;
 }
 
 // Test keyboard input with simulated input
@@ -100,8 +111,6 @@ void test_keyboard_input() {
 }
 
 void main() {
-    char *test_args[MAX_ARGS];
-    
     // Initialize commands array at runtime
     init_commands();
     
@@ -364,4 +373,43 @@ int cmd_echo(char **args) {
     }
     write(1, "\n", 1);
     return 0;
+}
+
+// Built-in command: exec
+int cmd_exec(char **args) {
+    if (!args[1]) {
+        write(1, "Usage: exec <program>\n", 22);
+        write(1, "Available programs:\n", 20);
+        write(1, "  init   - Load init program\n", 29);
+        write(1, "  shell  - Reload shell\n", 24);
+        write(1, "  testio - Load testio program\n", 31);
+        return -1;
+    }
+    
+    // Determine which program to execute
+    uint32_t prog_id = 0xFFFFFFFF;  // Invalid
+    
+    if (strcmp(args[1], "init") == 0) {
+        prog_id = PROG_INIT;
+    } else if (strcmp(args[1], "shell") == 0) {
+        prog_id = PROG_SHELL;
+    } else if (strcmp(args[1], "testio") == 0) {
+        prog_id = PROG_TESTIO;
+    } else {
+        write(1, "Unknown program: ", 17);
+        write(1, args[1], strlen(args[1]));
+        write(1, "\n", 1);
+        return -1;
+    }
+    
+    // Execute the program (this never returns on success)
+    write(1, "Switching to program: ", 22);
+    write(1, args[1], strlen(args[1]));
+    write(1, "\n", 1);
+    
+    exec_program(prog_id);
+    
+    // If we get here, the exec failed
+    write(1, "ERROR: Failed to execute program\n", 34);
+    return -1;
 }

@@ -5,6 +5,7 @@
 #include <regs.h>
 #include <interrupts.h>
 #include <signal_user.h>
+#include <syscall_user_exec.h>
 #include <posix/time.h>
 
 void syscall_sysenter();

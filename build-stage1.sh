@@ -17,9 +17,13 @@ echo $OBJCOPY
 SRC_ROOT=`pwd`
 IMG_DIR="$SRC_ROOT/sysimage"
 USER_DIR="$SRC_ROOT/user"
-#INIT_BIN="$USER_DIR/init/init-blob.o"
-#INIT_BIN="$USER_DIR/testio/testio-blob.o"
-INIT_BIN="$USER_DIR/shell/shell-blob.o"
+SCHED_LIB="$USER_DIR/sched/simple-rr/libsched-srr.a"
+
+# Link user programs into kernel (only if they exist)
+INIT_BIN="$USER_DIR/init/init-blob.o"
+SHELL_BIN="$USER_DIR/shell/shell-blob.o"
+TESTIO_BIN="$USER_DIR/testio/testio-blob.o"
+
 KERNEL="mobydick-stage1"
 
 STAGE_DEF="-DSTAGE_1"
@@ -88,6 +92,7 @@ $CC $CFLAGS -c task.c $DISABLED_WARNINGS $INCLUDES
 $CC $CFLAGS -c task_timer.c $INCLUDES
 $CC $CFLAGS -c syscall_foo.c $INCLUDES
 $CC $CFLAGS -c syscall_exit.c $INCLUDES
+$CC $CFLAGS -c syscall_exec.c $INCLUDES
 $CC $CFLAGS -c syscall_signal_return.c $INCLUDES
 $CC $CFLAGS -c syscall_timer.c $INCLUDES
 $CC $CFLAGS -c syscall_ucontext.c $INCLUDES
@@ -152,6 +157,7 @@ $CC -I "$SRC_ROOT/boot" $LDFLAGS -N -T linker-stage1.ld -o "$KERNEL.elf" \
 	"$SRC_ROOT/kernel/task_timer.o" \
 	"$SRC_ROOT/kernel/syscall_foo.o" \
 	"$SRC_ROOT/kernel/syscall_exit.o" \
+	"$SRC_ROOT/kernel/syscall_exec.o" \
 	"$SRC_ROOT/kernel/syscall_signal_return.o" \
 	"$SRC_ROOT/kernel/syscall_timer.o" \
 	"$SRC_ROOT/kernel/syscall_ucontext.o" \
@@ -180,7 +186,9 @@ $CC -I "$SRC_ROOT/boot" $LDFLAGS -N -T linker-stage1.ld -o "$KERNEL.elf" \
 	"$SRC_ROOT/memory/page.o" \
 	"$SRC_ROOT/abi/elf.o" \
 	"$SRC_ROOT/abi/elf64.o" \
-	"$INIT_BIN" \
+	$INIT_BIN \
+	$SHELL_BIN \
+	$TESTIO_BIN \
 	$LIBS
 
 $OBJCOPY --only-keep-debug "$KERNEL.elf" "$KERNEL.sym"
