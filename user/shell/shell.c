@@ -187,16 +187,35 @@ void shell_loop(void) {
     while(1) {
         print_prompt();
         
-        // Read command
+        // Read command line
         int len = read_line(cmd_buffer, MAX_CMD_LEN);
         if (len <= 0) continue;
         
-        // Parse command into arguments
-        int argc = parse_command(cmd_buffer, args);
-        if (argc == 0) continue;
+        // Split by semicolon for command chaining
+        char *cmd_start = cmd_buffer;
+        char *p = cmd_buffer;
         
-        // Execute command
-        execute_command(args);
+        while (1) {
+            // Find next semicolon or end of string
+            while (*p && *p != ';') p++;
+            
+            // Save the character and temporarily null-terminate
+            char saved = *p;
+            *p = '\0';
+            
+            // Parse and execute this command
+            int argc = parse_command(cmd_start, args);
+            if (argc > 0) {
+                execute_command(args);
+            }
+            
+            // If we reached the end, break
+            if (saved == '\0') break;
+            
+            // Move to next command (skip the semicolon)
+            p++;
+            cmd_start = p;
+        }
     }
 }
 
