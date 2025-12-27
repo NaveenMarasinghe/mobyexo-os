@@ -34,14 +34,17 @@ void strcpy(char *dest, const char *src) {
 int cmd_help(char **args);
 int cmd_echo(char **args);
 int cmd_exec(char **args);
+int cmd_ls(char **args);
 
 // Command strings at file scope (initialized to put in .data, not .bss)
 static char help_name[5] = {0};
 static char echo_name[5] = {0};
 static char exec_name[5] = {0};
+static char ls_name[3] = {0};
 static char help_desc[30] = {0};
 static char echo_desc[30] = {0};
 static char exec_desc[40] = {0};
+static char ls_desc[40] = {0};
 
 // Command table
 struct {
@@ -55,11 +58,13 @@ void init_commands(void) {
     help_name[0] = 'h'; help_name[1] = 'e'; help_name[2] = 'l'; help_name[3] = 'p'; help_name[4] = '\0';
     echo_name[0] = 'e'; echo_name[1] = 'c'; echo_name[2] = 'h'; echo_name[3] = 'o'; echo_name[4] = '\0';
     exec_name[0] = 'e'; exec_name[1] = 'x'; exec_name[2] = 'e'; exec_name[3] = 'c'; exec_name[4] = '\0';
+    ls_name[0] = 'l'; ls_name[1] = 's'; ls_name[2] = '\0';
     
     // Manually copy help descriptions
     const char *h1 = "Display available commands";
     const char *h2 = "Echo arguments to console";
     const char *h3 = "Execute a different program";
+    const char *h4 = "List available programs";
     
     for (int i = 0; h1[i]; i++) help_desc[i] = h1[i];
     help_desc[26] = '\0';
@@ -67,6 +72,8 @@ void init_commands(void) {
     echo_desc[25] = '\0';
     for (int i = 0; h3[i]; i++) exec_desc[i] = h3[i];
     exec_desc[28] = '\0';
+    for (int i = 0; h4[i]; i++) ls_desc[i] = h4[i];
+    ls_desc[24] = '\0';
     
     // Initialize command table
     commands[0].name = help_name;
@@ -81,9 +88,13 @@ void init_commands(void) {
     commands[2].func = cmd_exec;
     commands[2].help = exec_desc;
     
-    commands[3].name = 0;
-    commands[3].func = 0;
-    commands[3].help = 0;
+    commands[3].name = ls_name;
+    commands[3].func = cmd_ls;
+    commands[3].help = ls_desc;
+    
+    commands[4].name = 0;
+    commands[4].func = 0;
+    commands[4].help = 0;
 }
 
 // Test keyboard input with simulated input
@@ -414,4 +425,21 @@ int cmd_exec(char **args) {
     // If we get here, the exec failed
     write(1, "ERROR: Failed to execute program\n", 34);
     return -1;
+}
+
+// Built-in command: ls
+int cmd_ls(char **args) {
+    (void)args;
+    
+    write(1, "\nAvailable Programs and Resources:\n", 35);
+    write(1, "==================================\n\n", 36);
+    
+    write(1, "User Programs:\n", 15);
+    write(1, "  init         - Init program\n", 30);
+    write(1, "  shell        - Interactive shell (current)\n", 45);
+    write(1, "  testio       - I/O test program\n\n", 34);
+    
+    write(1, "\nNote: Use 'exec <program>' to switch programs\n\n", 49);
+    
+    return 0;
 }
