@@ -7,8 +7,6 @@ echo "========================================="
 echo " Building All User Programs"
 echo "========================================="
 
-cd /home/vboxuser/Documents/mobidick/mobydick-os
-
 # Build all user programs
 echo "Building init..."
 ./user/build-init.sh

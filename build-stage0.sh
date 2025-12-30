@@ -42,6 +42,18 @@ function linux_build_filesystem() {
         sudo parted -s "${KERNEL_IMG}" mkpart primary ext2 1 28
         sudo parted -s "${KERNEL_IMG}" set 1 boot on 
         LOOP_DEV=$(sudo kpartx -av "${KERNEL_IMG}" |  egrep -o 'loop[0-9]+p[0-9]+')
+	
+	# Wait for device mapper to be ready
+	sleep 1
+	sudo udevadm settle 2>/dev/null || true
+	
+	# Verify the device exists before formatting
+	if [ ! -e "/dev/mapper/${LOOP_DEV}" ]; then
+		echo "Error: /dev/mapper/${LOOP_DEV} does not exist"
+		ls -la /dev/mapper/
+		exit 1
+	fi
+	
 	sudo ${MKFS_EXT2} "/dev/mapper/${LOOP_DEV}" <<EOF
 y
 EOF
