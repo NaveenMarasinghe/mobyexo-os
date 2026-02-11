@@ -26,26 +26,18 @@ int syscall_read(int fd, void *buf, size_t count) {
     for (bytes_read = 0; bytes_read < count - 1; bytes_read++) {
         char c = keyboard_buffer_getchar();
         
-        // Echo the character
-        if (c == '\b') {
-            // Handle backspace
-            if (bytes_read > 0) {
-                bytes_read--;
-                printk("\b \b"); // Erase character on screen
-                bytes_read--; // Compensate for loop increment
-            }
-            continue;
-        } else if (c == '\n') {
-            printk("\n");
+        if (c == '\n') {
             cbuf[bytes_read] = '\n';
             bytes_read++;
             break;
         } else if (c >= 32 && c < 127) {
             // Printable character
-            printk("%c", c);
+            cbuf[bytes_read] = c;
+        } else if (c == '\b' || c == 127) {
+            // Pass backspace/delete to user space for handling
             cbuf[bytes_read] = c;
         } else {
-            // Skip non-printable characters
+            // Skip other non-printable characters
             bytes_read--;
         }
     }
@@ -75,12 +67,7 @@ int syscall_write(int fd, const void *buf, size_t count) {
 int syscall_getchar(void) {
     char c = keyboard_buffer_getchar();
     
-    // Echo the character
-    if (c == '\n') {
-        printk("\n");
-    } else if (c >= 32 && c < 127) {
-        printk("%c", c);
-    }
+    // No echo in kernel space - let user space handle echoing
     
     return (int)(unsigned char)c;
 }
