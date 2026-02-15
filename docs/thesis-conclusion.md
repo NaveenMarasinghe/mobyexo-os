@@ -47,7 +47,7 @@ output.
 ## 6.3  Revisiting the Research Objectives
 
 Chapter 1 (§1.3) defined five research objectives.  Each is revisited below
-with a summary of the evidence gathered through implementation (Chapter 4)
+with a summary of the evidence gathered through design and development (Chapter 3)
 and evaluation (Chapter 5).
 
 ### 6.3.1  Objective 1 — POSIX-like I/O System Call Interface
@@ -235,14 +235,14 @@ emulation issues encountered during development:
    `enable_irq()` unmasks the legacy 8259A PIC (already disabled) rather
    than programming the I/O APIC redirection table.  The workaround is a
    polling-based keyboard input model with a three-layer garbage filter
-   (§4.13).
+   (§3.15).
 2. **Scancode Set 2 requirement** — QEMU delivers Scancode Set 2
    regardless of the configured scancode set, requiring dedicated
    translation tables rather than the Scancode Set 1 assumed by most
-   OS-development tutorials (§4.7).
+   OS-development tutorials (§3.9).
 3. **Garbage scancode artefacts** — polling the i8042 data port produces
    spurious bytes (`0x00`, `0xFF`, repeated codes) that must be filtered
-   at three levels (§4.7.3).
+   at three levels (§3.9.3).
 
 These workarounds are directly applicable to other QEMU-hosted OS
 development projects and constitute practical engineering knowledge not
@@ -256,7 +256,7 @@ Executables.  The implementation revealed a subtle interaction between
 the PIE ELF loader, linker-script segment definitions, and page-table
 mappings that causes string literals in `.rodata` to have incorrect
 virtual addresses.  The documented workaround — runtime character-by-
-character string initialisation — and its root-cause analysis (§4.14.1)
+character string initialisation — and its root-cause analysis (§3.16.1)
 provide a reference for other projects encountering similar constraints.
 
 ### 6.4.5  Program Switching Without Fork
@@ -279,7 +279,7 @@ that may be instructive for future educational OS projects:
 
 QEMU provides an invaluable development and debugging environment, but its
 behaviour diverges from real hardware in ways that are difficult to predict.
-The PS/2 interrupt delivery failure (§4.13) consumed significant debugging
+The PS/2 interrupt delivery failure (§3.15) consumed significant debugging
 effort before the root cause — `enable_irq()` targeting the disabled 8259A
 PIC rather than the I/O APIC redirection table — was identified.  The lesson
 is that **emulator-specific workarounds should be isolated behind
@@ -323,7 +323,7 @@ cost is negligible given the 32–42 instruction overhead measured in §5.3.
 
 ### 6.5.5  Character-by-Character String Initialisation
 
-The PIE `.rodata` constraint (§4.14.1) was the most unexpected technical
+The PIE `.rodata` constraint (§3.16.1) was the most unexpected technical
 obstacle encountered.  The workaround — initialising every string literal
 character by character at runtime — is inelegant but effective.  The deeper
 lesson is that **position-independent code on bare metal, without a dynamic
@@ -357,7 +357,7 @@ between poll attempts, consuming CPU time while waiting for input.  While
 the resulting 3–6 ms echo latency is imperceptible to the user, the
 polling model prevents the kernel from performing useful work (or sleeping
 to conserve power) between keystrokes.  The root cause — an unprogrammed
-I/O APIC redirection entry for IRQ 1 — is understood (§4.13) but has not
+I/O APIC redirection entry for IRQ 1 — is understood (§3.15) but has not
 yet been fixed.
 
 ### 6.6.3  No File System
@@ -408,7 +408,7 @@ on existing infrastructure) to the most architecturally ambitious.
 
 The most immediate improvement is to replace the polling-based keyboard
 model with interrupt-driven input.  The root cause of the current polling
-workaround has been identified (§4.13.3): the `enable_irq()` function
+workaround has been identified (§3.15.3): the `enable_irq()` function
 unmasks the legacy 8259A PIC instead of programming the I/O APIC
 redirection table for IRQ 1.  The fix requires a single call to the
 existing `IOAPIC_SET_REDIR_TAB` macro in `include/ioapic.h`:
@@ -566,7 +566,7 @@ descriptors beyond 0, 1, and 2.
 
 **Priority: Medium.  Effort: Medium.**
 
-The character-by-character string initialisation workaround (§4.14.1) could
+The character-by-character string initialisation workaround (§3.16.1) could
 be eliminated by implementing a minimal user-space dynamic linker that
 processes GOT (Global Offset Table) and PLT (Procedure Linkage Table)
 relocations at load time.  Alternatively, the ELF loader (`elf64_load()`)

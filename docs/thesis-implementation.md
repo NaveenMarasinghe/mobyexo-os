@@ -1,34 +1,244 @@
-# Chapter 4 — Implementation
+# Chapter 3 — Research Methodology
 
-## 4.1  Overview
+## 3.1  Introduction
 
-This chapter presents the implementation of the interactive shell interface
-for MobyDick OS.  Every claim is grounded in the current source code; file
-paths, function names, and, where instructive, verbatim excerpts are given so
-that the reader may trace each design decision back to the artefact itself.
+This chapter presents the research methodology adopted for the design,
+implementation, and evaluation of the interactive shell interface for
+MobyDick OS.  The project follows the **Design Science Research (DSR)**
+paradigm as articulated by Hevner, March, Park, and Ram (2004) and later
+refined into a process model by Peffers, Tuunanen, Rothenberger, and
+Chatterjee (2007).  DSR is appropriate for this research because the
+primary output is a purposefully constructed **IT artefact** — a working
+software system — rather than an empirical observation of natural
+phenomena.  The methodology provides a rigorous framework for justifying
+the artefact's design, demonstrating its functionality, and evaluating it
+against stated objectives.
 
-The chapter is organised by subsystem.  Section 4.2 describes the two-stage
-boot sequence that brings the kernel to the point at which a user-space
-program can be launched.  Sections 4.3–4.5 cover the virtual-memory layout,
-the task abstraction, and the ELF-64 loader that together create an
-environment in which user-space code can execute.  Section 4.6 documents the
-SYSENTER/SYSEXIT system-call mechanism and the eleven registered handlers.
-Section 4.7 examines the PS/2 keyboard driver and its three-layer input
-filtering pipeline.  Section 4.8 presents the I/O system calls that bridge
-user and kernel space.  Section 4.9 gives a detailed account of the shell
-program itself.  Section 4.10 describes the `exec` system call and the
-program-switching model.  Section 4.11 explains the user-space C library
-wrappers.  Section 4.12 covers the build system and the binary-blob linking
-strategy.  Section 4.13 provides a detailed investigation of the QEMU PS/2
-keyboard interrupt delivery failure that necessitated a polling-based input
-model.  Section 4.14 discusses further engineering workarounds for hardware
-and toolchain limitations encountered during development.
+The chapter is organised as follows.  Section 3.2 justifies the choice of
+DSR over alternative research paradigms.  Section 3.3 maps the six DSR
+process activities (Peffers et al. 2007) to the specific stages of the
+MobyDick OS shell project.  Sections 3.4–3.15 then present the detailed
+**Design and Development** activity — the construction of the artefact —
+organised by subsystem: the two-stage boot sequence (§3.4), virtual-memory
+layout (§3.5), task abstraction (§3.6), ELF-64 loader (§3.7), system-call
+mechanism (§3.8), PS/2 keyboard driver (§3.9), I/O system calls (§3.10),
+the shell program (§3.11), program switching (§3.12), user-space C library
+(§3.13), build system (§3.14), the QEMU PS/2 interrupt investigation
+(§3.15), and engineering workarounds (§3.16).  Section 3.17 discusses the
+Demonstration and Evaluation activities, and §3.18 summarises the chapter.
+
+Every claim in the design and development sections is grounded in the current
+source code; file paths, function names, and, where instructive, verbatim
+excerpts are given so that the reader may trace each design decision back to
+the artefact itself.
 
 ---
 
-## 4.2  Two-Stage Boot Sequence
+## 3.2  Justification of Design Science Research
 
-### 4.2.1  Stage 0 — 32-bit Bootstrap
+### 3.2.1  The DSR Paradigm
+
+Information Systems research recognises two complementary paradigms:
+**behavioural science**, which seeks to develop and verify theories that
+explain or predict human or organisational behaviour, and **design science**,
+which seeks to extend the boundaries of human and organisational
+capabilities by creating new and innovative artefacts (Hevner et al. 2004).
+Design science research is inherently problem-solving oriented: it creates
+artefacts (constructs, models, methods, or instantiations) that address
+important unsolved problems, and it evaluates those artefacts to demonstrate
+their utility.
+
+March and Smith (1995) identify four types of design science artefact:
+*constructs* (vocabulary and symbols), *models* (abstractions and
+representations), *methods* (algorithms and practices), and *instantiations*
+(implemented and prototype systems).  The MobyDick OS shell is an
+**instantiation** — a working software system that embodies the design
+principles and demonstrates their feasibility in a concrete, executable
+form.
+
+### 3.2.2  Why DSR Is Appropriate for This Research
+
+Three characteristics of the project make DSR the most suitable
+methodological framework:
+
+1. **The primary research output is a software artefact.**  The goal is not
+   to test a hypothesis about existing systems but to *construct* a new
+   system — an interactive shell for a custom operating system — and to
+   evaluate its properties.  This is precisely the scenario for which DSR
+   was developed.
+
+2. **The research addresses a defined class of problems.**  Educational
+   operating systems (xv6, MINIX 3, Pintos, OS/161) provide platforms for
+   studying OS concepts, but none combines SYSENTER/SYSEXIT fast system
+   calls in x86-64 long mode with PIE user-space binaries and a user-space
+   shell.  The MobyDick shell addresses this gap by constructing a novel
+   artefact that demonstrates these capabilities together.
+
+3. **Evaluation is integral to the research.**  DSR requires that artefacts
+   be rigorously evaluated against stated objectives (Hevner et al. 2004,
+   Guideline 3).  The evaluation in Chapter 5 — functional testing,
+   system-call path analysis, latency measurement, code-size metrics, and
+   comparative assessment — directly fulfils this requirement.
+
+### 3.2.3  Hevner's Seven Guidelines
+
+Hevner et al. (2004) propose seven guidelines for conducting design science
+research.  The following table maps each guideline to its realisation in this
+thesis:
+
+| # | Guideline                    | Realisation in This Research                                                                                                |
+|---|------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| 1 | Design as an artefact        | The artefact is the MobyDick OS interactive shell: a PIE ELF-64 user-space program, kernel I/O subsystem, PS/2 driver, and SYSENTER/SYSEXIT system-call infrastructure. |
+| 2 | Problem relevance            | Educational OS projects lack a combined SYSENTER + PIE + user-space shell on x86-64; the shell addresses this gap (§1.2). |
+| 3 | Design evaluation            | Evaluation via 22-case functional test matrix, system-call path analysis, latency estimation, code/memory metrics, and comparative assessment (Chapter 5). |
+| 4 | Research contributions       | Five contributions: complete shell, SYSENTER in long mode, QEMU workarounds, PIE ELF-64 binaries, fork-less exec (§1.6). |
+| 5 | Research rigour              | Implementation grounded in source code with file paths and line references; evaluation uses static analysis of compiled assembly and structured test protocols. |
+| 6 | Design as a search process   | Iterative development with three major design pivots: polling instead of interrupts, user-space instead of kernel-space echo, character-by-character string initialisation (§3.16). |
+| 7 | Communication of research    | This thesis, structured to address both a technical audience (kernel developers, OS researchers) and a methodological audience (DSR community). |
+
+### 3.2.4  Alternative Methodologies Considered
+
+Two alternative methodologies were considered and rejected:
+
+- **Experimental (behavioural) research.**  This would involve formulating
+  hypotheses about existing OS shells and testing them empirically.  While
+  this approach could evaluate *existing* systems, it does not produce a
+  new artefact and is therefore inappropriate when the primary goal is
+  construction.
+
+- **Action research.**  Action research involves iterative collaboration
+  with practitioners in a real-world organisational setting (Baskerville and
+  Wood-Harper 1996).  The MobyDick project is conducted by a single
+  researcher in an academic context, without an external client or
+  organisational problem owner, making action research a poor fit.
+
+---
+
+## 3.3  DSR Process Model
+
+This section maps the six activities of the Peffers et al. (2007) DSR
+process model to the stages of the MobyDick OS shell project.
+
+### 3.3.1  Activity 1 — Problem Identification and Motivation
+
+The problem is defined in Chapter 1 (§1.2): developing an interactive shell
+for a minimal, custom operating system requires solving a set of
+interdependent systems-programming problems spanning the entire software
+stack — system-call infrastructure, keyboard input handling, user-space
+program execution, command processing, and program switching.  Existing
+educational operating systems either lack a shell entirely (Pintos) or
+implement one using mechanisms (fork/exec, interrupt-driven I/O, non-PIE
+binaries) that are not transferable to the MobyDick architecture.
+
+The **motivation** is threefold: (1) to confront fundamental OS abstractions
+in concrete implementation terms, (2) to solve specific QEMU and toolchain
+challenges with broader applicability, and (3) to provide an educational and
+research platform (§1.1).
+
+### 3.3.2  Activity 2 — Objectives of a Solution
+
+The objectives are stated in §1.3 as five research objectives:
+
+| Objective | Summary                                                        |
+|-----------|----------------------------------------------------------------|
+| O1        | Implement a POSIX-like I/O system-call interface (read, write, getchar) |
+| O2        | Develop a PS/2 keyboard driver with Scancode Set 2 support     |
+| O3        | Build an interactive shell with built-in commands              |
+| O4        | Enable program switching via an exec system call               |
+| O5        | Evaluate the implementation through testing, measurement, and comparison |
+
+These objectives collectively define the requirements that the artefact
+must satisfy.  They were derived from the problem statement (§1.2) and
+informed by the literature review (Chapter 2), which surveyed existing
+approaches in xv6, MINIX 3, Pintos, and OS/161.
+
+### 3.3.3  Activity 3 — Design and Development
+
+This is the core activity of the research and occupies the bulk of this
+chapter (§3.4–§3.16).  The artefact — the MobyDick OS shell and its
+supporting kernel infrastructure — was designed and implemented through an
+**iterative, incremental process** characteristic of systems software
+development:
+
+1. **Iteration 1: Kernel infrastructure.**  The two-stage boot sequence
+   (§3.4), virtual-memory layout (§3.5), task abstraction (§3.6), and
+   ELF-64 loader (§3.7) were implemented first, providing the foundation
+   on which user-space programs can execute.
+
+2. **Iteration 2: System-call path.**  The SYSENTER/SYSEXIT mechanism
+   (§3.8) and I/O system calls (§3.10) were developed to enable user-kernel
+   communication.
+
+3. **Iteration 3: Keyboard input.**  The PS/2 controller driver and
+   keyboard subsystem (§3.9) were implemented.  This iteration included a
+   major **design pivot**: the discovery that QEMU does not deliver PS/2
+   interrupts via the I/O APIC (§3.15) necessitated a switch from
+   interrupt-driven to polling-based input, with a three-layer garbage
+   filter developed empirically.
+
+4. **Iteration 4: Shell program.**  The user-space shell (§3.11) was
+   implemented, including a second **design pivot**: the discovery that PIE
+   ELF `.rodata` addresses are not correctly relocated (§3.16.1) required
+   runtime character-by-character string initialisation.
+
+5. **Iteration 5: Program switching and refinement.**  The exec system
+   call (§3.12), user-space library (§3.13), and build system (§3.14) were
+   completed, and the shell was refined through debug instrumentation
+   (`SHELL_DEBUG`, `RUN_AUTO_TESTS`).
+
+Each iteration followed a **build–test–analyse** cycle: code was written,
+compiled, executed under QEMU, and its behaviour observed via serial-console
+output.  When the behaviour diverged from the specification, the cause was
+diagnosed through assembly-level inspection (`objdump`), register dumps, and
+the `SHELL_DEBUG` instrumentation, and the design was revised accordingly.
+
+### 3.3.4  Activity 4 — Demonstration
+
+Demonstration was conducted by executing the complete MobyDick OS kernel
+image under QEMU (`qemu-system-x86_64`, SandyBridge CPU, 4 GiB RAM,
+`-nographic -serial mon:stdio`) and interacting with the shell via the
+serial console.  The demonstration confirmed that the artefact boots
+successfully, displays a prompt, accepts keyboard input, executes all four
+built-in commands, supports backspace editing and semicolon chaining, and
+switches between programs via `exec`.  The auto-test mode
+(`RUN_AUTO_TESTS=1`) provides a scripted demonstration that requires no
+manual interaction.
+
+### 3.3.5  Activity 5 — Evaluation
+
+Evaluation is presented in Chapter 5 and structured around five
+complementary perspectives:
+
+1. **Functional correctness** — a 22-test matrix (§5.2).
+2. **System-call path analysis** — instruction-level cost of a
+   SYSENTER/SYSEXIT round trip (§5.3).
+3. **Input-to-echo latency** — end-to-end delay from keypress to character
+   visibility (§5.4).
+4. **Code size and memory footprint** — LOC, binary size, and runtime
+   memory consumption (§5.5).
+5. **Comparative assessment** — against design objectives and against
+   xv6, MINIX 3, Pintos, and OS/161 (§5.6).
+
+The evaluation methods were selected to address Hevner's Guideline 3
+(design evaluation).  Functional testing establishes **correctness**,
+system-call and latency analysis establish **performance**, code metrics
+establish **economy**, and the comparative assessment establishes **novelty
+and positioning** within the educational OS landscape.
+
+### 3.3.6  Activity 6 — Communication
+
+Communication of the research is achieved through this thesis and, if
+published, through the university's institutional repository.  The
+MobyDick OS source code is maintained in a Git repository, providing full
+version history and enabling reproducibility.  The thesis is structured to
+communicate both the methodological rigour (this chapter) and the technical
+substance (§3.4–§3.16, Chapter 5) of the work.
+
+---
+
+## 3.4  Two-Stage Boot Sequence
+
+### 3.4.1  Stage 0 — 32-bit Bootstrap
 
 The kernel boots via GRUB using the Multiboot specification.  The Stage 0
 entry point resides in `boot/boot.S` and hands control to the C function
@@ -60,7 +270,7 @@ protected mode and performs three tasks:
    paging through `CR0.PG`, initialises a 64-bit GDT, and performs a far jump
    into Stage 1.
 
-### 4.2.2  Stage 1 — 64-bit Kernel
+### 3.4.2  Stage 1 — 64-bit Kernel
 
 Stage 1 begins at `kernel/kernel-stage1.c : kernel_main()`, which is the
 first C code to run in 64-bit long mode.  The initialisation sequence is:
@@ -90,9 +300,9 @@ user-space process.
 
 ---
 
-## 4.3  Virtual-Memory Layout
+## 3.5  Virtual-Memory Layout
 
-### 4.3.1  Page-Table Hierarchy
+### 3.5.1  Page-Table Hierarchy
 
 MobyDick uses the standard x86-64 four-level page-table structure
 (PML4 → PDPT → PD → PT) but exclusively employs **2 MiB huge pages**
@@ -112,7 +322,7 @@ entry and populates it with PD entries, each mapping a contiguous 2 MiB
 region.  The function `map_page()` supports on-demand creation of intermediate
 tables when a mapping outside the initially configured range is needed.
 
-### 4.3.2  Kernel and User Address Spaces
+### 3.5.2  Kernel and User Address Spaces
 
 Two distinct CR3 values are maintained:
 
@@ -132,7 +342,7 @@ When `exec_user2()` (`kernel/user.c`) creates a user-space address space it:
    `0x800000` with `ENTRY_USER` so that the SYSENTER and SYSEXIT trampolines
    are accessible from Ring 3.
 
-### 4.3.3  Demand Paging
+### 3.5.3  Demand Paging
 
 The page-fault handler in `memory/page.c : page_fault_handler()` distinguishes
 three cases based on the faulting address and the error code:
@@ -146,7 +356,7 @@ three cases based on the faulting address and the error code:
   delivers `SIGSEGV` via `signal_deliver()`.
 - **Unrecoverable kernel fault** — `panic()`.
 
-### 4.3.4  Cross-Space Copying
+### 3.5.4  Cross-Space Copying
 
 Because the kernel and user address spaces occupy different CR3 page tables,
 the kernel cannot directly dereference user-space pointers.  `copy_from_user()`
@@ -158,9 +368,9 @@ is evicted.
 
 ---
 
-## 4.4  Task Abstraction
+## 3.6  Task Abstraction
 
-### 4.4.1  The `task_t` Structure
+### 3.6.1  The `task_t` Structure
 
 The task abstraction is defined in `include/task.h`:
 
@@ -189,13 +399,13 @@ Key fields:
 - `stack_top` / `stack_bot` — the user-mode stack, occupying one 2 MiB huge
   page (`STACK_SIZE = 1`).
 - `syscall_sysexit_addr` — the address of the user-space `_sysexit` trampoline,
-  resolved at ELF-load time by symbol lookup (see §4.5).
+  resolved at ELF-load time by symbol lookup (see §3.7).
 - `cr3` — the physical address of the user PML4.
 - `pending_signal` — a bitmask for deferred signal delivery.
 - `seg_list` — a linked list of `segment_t` records describing the loaded ELF
   segments; used by `task_free()` to reclaim memory.
 
-### 4.4.2  Zone-Based Allocation
+### 3.6.2  Zone-Based Allocation
 
 `task_t` and `segment_t` objects are allocated from dedicated zone allocators
 (`task_z`, `segment_z`) initialised in `kernel/task.c`.  Zones provide
@@ -205,14 +415,14 @@ kernel objects.
 
 ---
 
-## 4.5  ELF-64 Loader
+## 3.7  ELF-64 Loader
 
 The ELF-64 loader resides in `abi/elf64.c` and supports both statically linked
 and **Position-Independent Executable (PIE)** binaries.  The shell and all
 user programs are compiled as PIE (`-fPIE -pie`) so that they can be loaded at
 any base address.
 
-### 4.5.1  Segment Loading
+### 3.7.1  Segment Loading
 
 `elf64_load()` iterates over the ELF program headers.  For each `PT_LOAD`
 segment it:
@@ -230,7 +440,7 @@ by `task->elf_base_addr`, which is itself derived from
 `USER_VM_START_ADDR` plus the total size of the user mapping (see
 `exec_user2()`).
 
-### 4.5.2  Symbol Resolution
+### 3.7.2  Symbol Resolution
 
 When `task_load_image()` is called with the `LOCATE_SYSEXIT_SYMS` flag, it
 invokes `elf64_locate_sym()` twice to find the symbols `syscall_sysexit` and
@@ -244,9 +454,9 @@ into RCX (the new RIP after SYSEXIT).
 
 ---
 
-## 4.6  System-Call Mechanism
+## 3.8  System-Call Mechanism
 
-### 4.6.1  SYSENTER / SYSEXIT
+### 3.8.1  SYSENTER / SYSEXIT
 
 MobyDick uses the Intel **SYSENTER/SYSEXIT** fast system-call pair rather than
 the software-interrupt (`INT 0x80`) path, although both are supported.  The
@@ -263,7 +473,7 @@ Specific Registers (MSRs):
 If the processor does not advertise SYSENTER support via CPUID, the code falls
 back to registering an `INT 0x80` handler.
 
-### 4.6.2  Kernel Entry (`_sysenter`)
+### 3.8.2  Kernel Entry (`_sysenter`)
 
 The assembly trampoline `_sysenter` in `syscall/sysenter.S` is placed in the
 `.kernel_umem` section, which the linker script (`linker-stage1.ld`)
@@ -291,7 +501,7 @@ syscall_tbl[rax](rdi, rsi, rdx, rcx);
 The system-call number is passed in RAX; arguments occupy RDI, RSI, RDX, RCX
 — following a subset of the System V AMD64 ABI calling convention.
 
-### 4.6.3  Kernel Exit (`_sysexit`)
+### 3.8.3  Kernel Exit (`_sysexit`)
 
 After the handler returns, `ksysexit()` restores registers and calls
 `_sysexit` with three arguments pushed on the stack:
@@ -311,7 +521,7 @@ The manual encoding is necessary because the GNU Assembler (`GAS`) does not
 emit the `REX.W` prefix for `SYSEXIT`, yet without it the processor would
 truncate RIP and RSP to 32 bits — a silent, catastrophic failure in long mode.
 
-### 4.6.4  Registered System Calls
+### 3.8.4  Registered System Calls
 
 The system-call table is populated by `init_syscalls()` with eleven handlers.
 Their numbers are defined in `include/syscall_num.h`:
@@ -335,9 +545,9 @@ The numbering scheme uses a simple grouping: 0x0n for process control,
 
 ---
 
-## 4.7  PS/2 Keyboard Driver
+## 3.9  PS/2 Keyboard Driver
 
-### 4.7.1  Controller Initialisation
+### 3.9.1  Controller Initialisation
 
 The PS/2 controller driver in `drivers/i8042/i8042.c` follows the
 OSDev-recommended initialisation sequence in `i8042_init()`:
@@ -372,7 +582,7 @@ the disable command (`0xA7`) is sent twice because QEMU sometimes echoes
 The code explicitly checks for this double-ACK pattern and drains the extra
 byte.
 
-### 4.7.2  Scan-Code Translation
+### 3.9.2  Scan-Code Translation
 
 `keyboard_init()` in `kernel/keyboard.c` initialises a 256-byte ring buffer
 and two 128-entry look-up tables (`scancode_to_ascii` and
@@ -400,7 +610,7 @@ Ctrl+letter generates control characters via:
 ascii = ascii - 'a' + 1;   // Ctrl+C → 0x03, Ctrl+D → 0x04, etc.
 ```
 
-### 4.7.3  Three-Layer Garbage Filter
+### 3.9.3  Three-Layer Garbage Filter
 
 Under QEMU's PS/2 emulation, the polling path (`keyboard_poll()`) encounters
 spurious bytes that are not valid scancodes.  The driver applies three
@@ -429,9 +639,9 @@ successive filters:
 These heuristic filters were developed empirically to achieve reliable
 keyboard input under QEMU when interrupt-driven delivery (IRQ 1 via the
 I/O APIC) failed to trigger despite correct hardware configuration (see
-§4.13.2).
+§3.15.2).
 
-### 4.7.4  Ring Buffer
+### 3.9.4  Ring Buffer
 
 The keyboard subsystem uses a manually implemented circular buffer:
 
@@ -458,12 +668,12 @@ is satisfied or a newline (`'\n'`) is received.
 
 ---
 
-## 4.8  I/O System Calls
+## 3.10  I/O System Calls
 
 The file `kernel/syscall_io.c` implements the three I/O system calls that form
 the kernel-side interface between user programs and the console.
 
-### 4.8.1  `syscall_read(fd, buf, count)`
+### 3.10.1  `syscall_read(fd, buf, count)`
 
 Only `STDIN_FILENO` (fd 0) is supported; all other file descriptors return
 immediately.  The handler calls `keyboard_buffer_read()` to fill the
@@ -475,17 +685,17 @@ because the kernel maps the user pages via identity mapping at
 `USER_VM_START_ADDR`.
 
 Characters are **not echoed** by the kernel.  Echo is the responsibility of
-user-space code (see §4.9.3).  Backspace (`'\b'`, ASCII 0x08) is placed in
+user-space code (see §3.11.3).  Backspace (`'\b'`, ASCII 0x08) is placed in
 the buffer as-is, allowing user-space read routines to handle editing.
 
-### 4.8.2  `syscall_write(fd, buf, count)`
+### 3.10.2  `syscall_write(fd, buf, count)`
 
 Supports `STDOUT_FILENO` (1) and `STDERR_FILENO` (2).  For each byte in the
 user buffer, the handler calls `printk("%c", ch)` to output the character to
 the VGA text-mode console and the serial port.  There is no buffering;
 output is synchronous and character-at-a-time.
 
-### 4.8.3  `syscall_getchar()`
+### 3.10.3  `syscall_getchar()`
 
 A convenience call that invokes `keyboard_buffer_getchar()` and returns the
 single character in RAX.  Unlike `syscall_read()`, this call has no file-
@@ -493,9 +703,9 @@ descriptor abstraction and no buffer-size parameter.
 
 ---
 
-## 4.9  The Shell
+## 3.11  The Shell
 
-### 4.9.1  Source Structure
+### 3.11.1  Source Structure
 
 The entire shell is implemented in a single file, `user/shell/shell.c`
 (approximately 470 lines).  It is a user-space PIE ELF-64 binary with its
@@ -509,14 +719,14 @@ _start:
 ```
 
 The shell links against a tiny user-space C library (`user/libc/libc.a`)
-that provides system-call wrappers (see §4.11).
+that provides system-call wrappers (see §3.13).
 
-### 4.9.2  Runtime String Initialisation
+### 3.11.2  Runtime String Initialisation
 
 A critical implementation detail is the **character-by-character runtime
 initialisation** of all string constants.  The shell cannot use C string
 literals in static initialisers because the PIE ELF `.rodata` section is not
-correctly loaded by the current ELF loader (see §4.13.1).  Instead, every
+correctly loaded by the current ELF loader (see §3.16.1).  Instead, every
 command name, help string, and prompt is initialised at runtime:
 
 ```c
@@ -538,7 +748,7 @@ The technique is laborious but guarantees that all string data resides in the
 workaround is noted as a known limitation to be resolved when the ELF loader
 gains `.rodata` relocation support.
 
-### 4.9.3  Line Editing and Echo
+### 3.11.3  Line Editing and Echo
 
 The function `read_line()` implements character-by-character input with
 user-space echo:
@@ -586,7 +796,7 @@ Three aspects are notable:
    and blocks until a key is available.  This is a deliberate simplification
    that avoids the need for terminal line discipline in the kernel.
 
-### 4.9.4  Command Parsing
+### 3.11.4  Command Parsing
 
 `parse_command()` tokenises the input line on whitespace (space and tab)
 characters and stores up to `MAX_ARGS` (16) pointers into the original buffer
@@ -611,7 +821,7 @@ No quoting or escape characters are supported.  The parser is intentionally
 minimal; its purpose is to demonstrate that user-space string processing works
 correctly with the system-call interface.
 
-### 4.9.5  Command Dispatch
+### 3.11.5  Command Dispatch
 
 Four built-in commands are registered:
 
@@ -626,7 +836,7 @@ Four built-in commands are registered:
 a hand-written `strcmp()` (also initialised to avoid `.rodata` references).
 If no match is found, it prints `"Unknown command: <name>"`.
 
-### 4.9.6  Semicolon Command Chaining
+### 3.11.6  Semicolon Command Chaining
 
 `shell_loop()` supports multiple commands on a single line separated by
 semicolons:
@@ -658,7 +868,7 @@ The implementation splits on literal `';'` characters, trims leading
 whitespace, and calls `parse_command()` + `execute_command()` for each
 fragment.
 
-### 4.9.7  The `exec` Command
+### 3.11.7  The `exec` Command
 
 `cmd_exec()` maps human-readable program names to numeric identifiers and
 invokes the `exec_program()` system-call wrapper:
@@ -683,10 +893,10 @@ void cmd_exec(int argc, char **argv) {
 
 The identifiers `PROG_INIT`, `PROG_SHELL`, and `PROG_TESTIO` correspond to
 the program constants defined in `kernel/syscall_exec.c`.  The `exec` system
-call replaces the current process entirely (see §4.10); if successful, it does
+call replaces the current process entirely (see §3.12); if successful, it does
 not return.
 
-### 4.9.8  Compile-Time Debug Facilities
+### 3.11.8  Compile-Time Debug Facilities
 
 Two compile-time flags control shell behaviour:
 
@@ -700,9 +910,9 @@ Two compile-time flags control shell behaviour:
 
 ---
 
-## 4.10  Program Switching (`exec`)
+## 3.12  Program Switching (`exec`)
 
-### 4.10.1  Kernel-Side Implementation
+### 3.12.1  Kernel-Side Implementation
 
 `do_exec()` in `kernel/syscall_exec.c` implements a simple whole-process
 replacement model.  There is no `fork()`.  The steps are:
@@ -739,7 +949,7 @@ replacement model.  There is no `fork()`.  The steps are:
 5. **Fallback.**  If the program ID is invalid, `do_exec()` falls back to
    launching the shell.
 
-### 4.10.2  User-Side Wrapper
+### 3.12.2  User-Side Wrapper
 
 The user-space wrapper `exec_program()` in
 `user/libc/include/syscall_user_exec.h` is a one-argument inline function
@@ -749,9 +959,9 @@ function never returns on success.
 
 ---
 
-## 4.11  User-Space C Library
+## 3.13  User-Space C Library
 
-### 4.11.1  System-Call Wrappers
+### 3.13.1  System-Call Wrappers
 
 The header `user/libc/include/syscall_user.h` provides inline wrappers for
 every system call.  A macro `DEFINE_SYSCALL` generates both an `INT 0x80`
@@ -776,7 +986,7 @@ The generated wrappers include `read()`, `write()`, `getchar()`, `exit()`,
 `signal_return()`, `timer_create()`, `timer_settime()`, `timer_gettime()`,
 and `sysv_setcontext()`.
 
-### 4.11.2  Library Build
+### 3.13.2  Library Build
 
 The user-space libc is built as a static archive `user/libc/libc.a` via
 `ar rcs`.  It contains three object files: `syscall_user.o` (the C wrapper
@@ -787,9 +997,9 @@ link against this archive.
 
 ---
 
-## 4.12  Build System
+## 3.14  Build System
 
-### 4.12.1  Build Pipeline
+### 3.14.1  Build Pipeline
 
 The build is orchestrated by shell scripts rather than a recursive `make`
 system.  The top-level `build.sh` runs three phases:
@@ -804,7 +1014,7 @@ system.  The top-level `build.sh` runs three phases:
    compressed Stage 1 blob, and produces the final `mobydick.elf` Multiboot
    image.
 
-### 4.12.2  User-Program Compilation
+### 3.14.2  User-Program Compilation
 
 Each user program has a dedicated build script (e.g. `user/build-shell.sh`).
 The shell build illustrates the process:
@@ -831,7 +1041,7 @@ bytes.  The linker generates symbols `_binary_shell_start`,
 `_binary_shell_end`, and `_binary_shell_size` automatically, which the kernel
 references as `extern` pointers.
 
-### 4.12.3  Kernel Linker Script
+### 3.14.3  Kernel Linker Script
 
 `linker-stage1.ld` places the Stage 1 kernel at virtual address `0x804000`
 and defines the critical `.kernel_umem` section:
@@ -865,7 +1075,7 @@ The `.kinit` section holds driver and module initialisation records:
 `init_modules()` and `init_devices()` iterate from `tag_kinit_start` to
 `tag_kinit_end`, calling each registered `probe()` function.
 
-### 4.12.4  Cross-Platform Support
+### 3.14.4  Cross-Platform Support
 
 The build scripts detect `uname` and prepend `x86_64-elf-` to the GCC and
 objcopy invocations when running on macOS (`Darwin`), enabling development on
@@ -874,16 +1084,18 @@ for a fully reproducible Linux-based build environment using Docker.
 
 ---
 
-## 4.13  The QEMU PS/2 Interrupt Problem
+## 3.15  The QEMU PS/2 Interrupt Problem
 
 This section provides a detailed account of the most significant platform-
-specific obstacle encountered during the implementation of the keyboard input
-subsystem: the failure of PS/2 keyboard interrupts under the QEMU emulator.
+specific obstacle encountered during the design and development activity: the
+failure of PS/2 keyboard interrupts under the QEMU emulator.
 The problem is documented in depth because it shaped several architectural
 decisions — most notably the adoption of polling-based input and the
-three-layer garbage-filtering pipeline described in §4.7.3.
+three-layer garbage-filtering pipeline described in §3.9.3.  In DSR terms,
+this represents a critical **design pivot** within the iterative search
+process (Hevner et al. 2004, Guideline 6).
 
-### 4.13.1  Expected Interrupt Delivery Path
+### 3.15.1  Expected Interrupt Delivery Path
 
 On bare-metal x86-64 hardware, a PS/2 keyboard keypress propagates through a
 well-defined chain of hardware components before reaching the operating-system
@@ -919,7 +1131,7 @@ interrupt handler:
 7. **EOI.**  `isr_handler()` writes zero to the Local APIC's EOI register
    (`APIC_EOI_REG`) to signal end-of-interrupt, allowing subsequent IRQs.
 
-### 4.13.2  MobyDick's Interrupt Configuration
+### 3.15.2  MobyDick's Interrupt Configuration
 
 The MobyDick kernel correctly configures every component in this chain.
 The evidence from the source code is as follows:
@@ -990,7 +1202,7 @@ This unmasks IRQ 1 on the **8259A PIC**, which has already been shut down.
 There is no corresponding call to unmask the IRQ in the **I/O APIC**
 redirection table.
 
-### 4.13.3  Root-Cause Analysis
+### 3.15.3  Root-Cause Analysis
 
 The interrupt delivery failure results from the combination of two factors:
 
@@ -1014,7 +1226,7 @@ This explains why the same code works under Bochs — Bochs's default I/O APIC
 behaviour differs from QEMU's, and some Bochs configurations default to
 unmasked legacy IRQs or fall back transparently to the 8259A path.
 
-### 4.13.4  Potential Fix
+### 3.15.4  Potential Fix
 
 The correct fix would require programming the I/O APIC redirection table
 entry for IRQ 1 before enabling the keyboard.  Using the existing
@@ -1044,7 +1256,7 @@ logic risked introducing regressions in the APIC timer and other interrupt
 sources.  The fix is documented here as a recommended improvement for future
 work.
 
-### 4.13.5  The Polling Workaround
+### 3.15.5  The Polling Workaround
 
 In the absence of working interrupts, the keyboard subsystem falls back to
 **synchronous polling** inside `keyboard_buffer_getchar()`:
@@ -1078,7 +1290,7 @@ The 50 000-iteration delay loop between polls serves two purposes:
    buffer, producing ghost keystrokes.  The delay gives the controller time
    to deassert the output-buffer-full flag.
 
-### 4.13.6  Consequences for the Three-Layer Filter
+### 3.15.6  Consequences for the Three-Layer Filter
 
 The polling path introduces a class of artefacts that do not arise with
 interrupt-driven input.  Because the CPU reads port `0x60` at arbitrary
@@ -1091,13 +1303,13 @@ times (rather than in response to a hardware event), it may encounter:
   succession because the poll interval straddles the controller's buffer-clear
   window.
 
-These artefacts motivated the three-layer garbage filter described in §4.7.3:
+These artefacts motivated the three-layer garbage filter described in §3.9.3:
 (1) status-register error-bit rejection, (2) repeated-scancode suppression
 after two consecutive identical values, and (3) unconditional rejection of
 `0x00` and `0xFF`.  Together, these filters reduce the false-positive rate
 to zero under normal typing speeds in QEMU.
 
-### 4.13.7  Impact on System Architecture
+### 3.15.7  Impact on System Architecture
 
 The interrupt failure and the resulting polling workaround had three broader
 architectural consequences:
@@ -1114,7 +1326,7 @@ architectural consequences:
    Unix terminal drivers do in "cooked" mode).  Under polling, the kernel
    only sees keypresses when user space explicitly calls `read()`, making
    kernel echo impractical.  This is why echo responsibility is delegated
-   entirely to user-space code (§4.9.3).
+   entirely to user-space code (§3.11.3).
 
 3. **No input during computation.**  If a user program enters a long
    computation without calling `read()` or `getchar()`, keypresses
@@ -1131,9 +1343,16 @@ which polls continuously.
 
 ---
 
-## 4.14  Engineering Workarounds
+## 3.16  Engineering Workarounds
 
-### 4.14.1  PIE `.rodata` Relocation
+The iterative design and development process (DSR Activity 3) encountered
+several platform and toolchain constraints that required engineering
+workarounds.  In DSR terms, these represent instances of the "design as a
+search process" guideline (Hevner et al. 2004, Guideline 6): the initial
+design was tested against the execution environment, found to be
+incompatible, and revised accordingly.
+
+### 3.16.1  PIE `.rodata` Relocation
 
 **Problem.**  When the shell is compiled as a PIE binary and loaded at a
 non-zero base address, C string literals (stored in the `.rodata` section)
@@ -1147,7 +1366,7 @@ by character in `init_commands()` and helper functions, placing the data in
 three-fold increase in source code size for string-heavy functions, but it
 eliminates all dependency on `.rodata` addresses.
 
-### 4.14.2  REX.W SYSEXIT Encoding
+### 3.16.2  REX.W SYSEXIT Encoding
 
 **Problem.**  In 64-bit long mode, `SYSEXIT` must be executed with a `REX.W`
 prefix (opcode `48 0F 35`) to load 64-bit values into RIP and RSP.  Without
@@ -1162,7 +1381,7 @@ The GNU Assembler does not emit `REX.W` for `SYSEXIT`.
 
 The same workaround is applied in `_sig_sysexit` for the signal-return path.
 
-### 4.14.3  GDT Below 2 MiB
+### 3.16.3  GDT Below 2 MiB
 
 **Problem.**  During the transition from Stage 0 to Stage 1, the GDT resides
 in low memory (below 2 MiB).  When `exec_user2()` maps page 0 as read-only
@@ -1176,13 +1395,72 @@ any user-space mappings are created.
 
 ---
 
-## 4.15  Chapter Summary
+## 3.17  Demonstration and Evaluation Strategy
 
-This chapter has presented the complete implementation of the MobyDick OS
-interactive shell interface, tracing the path from power-on through the
+The final two DSR activities — **Demonstration** (Activity 4) and
+**Evaluation** (Activity 5) — are summarised here to complete the
+methodological framework; their detailed results are presented in Chapter 5.
+
+### 3.17.1  Demonstration
+
+The artefact was demonstrated by booting the complete MobyDick OS kernel
+image under QEMU (`qemu-system-x86_64`, CPU model SandyBridge, 4 GiB RAM,
+`-nographic -serial mon:stdio`) and interacting with the shell through the
+serial console.  The demonstration verified that:
+
+- The kernel boots successfully through both stages and displays the
+  MobyDick banner.
+- The shell prompt (`mobydick>`) appears and accepts keyboard input.
+- All four built-in commands (`help`, `echo`, `exec`, `ls`) execute
+  correctly.
+- Backspace editing, semicolon command chaining, and modifier-key input
+  (Shift, Ctrl) function as designed.
+- Program switching via `exec shell`, `exec testio`, and `exec init`
+  loads and runs the target programs.
+- The auto-test mode (`RUN_AUTO_TESTS=1`) provides a non-interactive
+  scripted demonstration.
+
+### 3.17.2  Evaluation Strategy
+
+The evaluation was designed to address Hevner's Guideline 3 (design
+evaluation) through five complementary perspectives:
+
+| Perspective                | Method                                      | DSR Evaluation Criterion  |
+|----------------------------|---------------------------------------------|---------------------------|
+| Functional correctness     | 22-case structured test matrix (§5.2)       | Completeness, consistency |
+| System-call performance    | Static instruction-count analysis (§5.3)    | Performance               |
+| Input-to-echo latency      | Component-level delay estimation (§5.4)     | Performance, usability    |
+| Code size and memory       | LOC counting and memory-layout analysis (§5.5) | Economy, elegance       |
+| Comparative assessment     | Feature-by-feature comparison with xv6, MINIX 3, Pintos, OS/161 (§5.6) | Novelty, positioning |
+
+Hevner et al. (2004) identify five evaluation methods for design science
+artefacts: observational, analytical, experimental, testing, and
+descriptive.  This research employs **analytical** evaluation (static
+analysis of compiled assembly for performance metrics), **testing**
+evaluation (functional test matrix with pass/fail verdicts), and
+**descriptive** evaluation (informed argument for architectural
+distinctiveness via comparative assessment).  The absence of hardware
+performance counters in the single-task, emulation-only environment
+precluded experimental evaluation with statistical rigour; this limitation
+is explicitly addressed in §5.7 (Threats to Validity).
+
+---
+
+## 3.18  Chapter Summary
+
+This chapter has presented the research methodology for the MobyDick OS
+shell project, grounding the work in the **Design Science Research**
+paradigm (Hevner et al. 2004; Peffers et al. 2007).  The six DSR process
+activities were mapped to the project stages: problem identification and
+motivation (Chapter 1), objectives of a solution (§1.3), design and
+development (§3.4–§3.16), demonstration (§3.17.1), evaluation (Chapter 5),
+and communication (this thesis).
+
+The design and development activity — the construction of the artefact —
+was presented in detail, tracing the path from power-on through the
 two-stage boot, page-table setup, ELF loading, SYSENTER-based system calls,
 PS/2 keyboard input, and the user-space shell itself.  The implementation
-comprises approximately 2 800 lines of new or modified C and assembly across
+comprises approximately 2,800 lines of new or modified C and assembly across
 19 source files, with the shell accounting for roughly 470 lines and the
 kernel I/O and keyboard subsystems contributing a further 360.
 
@@ -1193,12 +1471,19 @@ implementation complexity while still providing a functionally complete
 interactive command-line interface that demonstrates the viability of the
 system-call architecture.
 
-Several engineering workarounds — character-by-character string initialisation,
-polling instead of interrupts, manual instruction encoding — were necessitated
-by limitations of the QEMU emulator, the GNU assembler, and the absence of a
-user-space dynamic linker.  These workarounds are documented above and
-constitute areas for future refinement.
+The iterative development process encountered three major design pivots —
+polling instead of interrupts (§3.15), character-by-character string
+initialisation instead of `.rodata` references (§3.16.1), and manual
+instruction encoding for SYSEXIT (§3.16.2) — each representing an instance
+of Hevner's "design as a search process" guideline.  These workarounds were
+necessitated by limitations of the QEMU emulator, the GNU assembler, and
+the absence of a user-space dynamic linker, and are documented as areas for
+future refinement.
 
-The next chapter evaluates the resulting system against the design objectives,
-measuring system-call latency, input-to-echo delay, and the correctness of
-command parsing and program switching.
+The next chapter evaluates the resulting artefact against the design
+objectives, measuring system-call latency, input-to-echo delay, and the
+correctness of command parsing and program switching.
+
+---
+
+*End of Chapter 3*

@@ -167,7 +167,7 @@ software MMU the cost is emulated and substantially higher.
 
 MobyDick performs **two CR3 writes per system call**: one on entry (user → kernel)
 and one on exit (kernel → user).  This is a direct consequence of maintaining
-separate page tables for kernel and user space (see §4.3.2).  A shared
+separate page tables for kernel and user space (see §3.5.2).  A shared
 page-table design with supervisor-mode page protections (as in Linux's KPTI
 off mode) would eliminate these transitions at the cost of weaker isolation.
 
@@ -329,16 +329,16 @@ The design objectives stated in Chapter 1 are evaluated below:
 
 | # | Objective                                                        | Status         | Evidence                                                              |
 |---|------------------------------------------------------------------|----------------|-----------------------------------------------------------------------|
-| O1 | Implement a user-space shell running in Ring 3                  | **Achieved**   | Shell executes via `IRETQ` to CPL 3 (`task_switch_and_exec()`, §4.4) |
-| O2 | Support interactive keyboard input via PS/2                     | **Achieved**   | Polling-based path through i8042 → keyboard → ring buffer (§4.7)      |
-| O3 | Provide `read()`/`write()` I/O system calls                    | **Achieved**   | `SYSCALL_READ`, `SYSCALL_WRITE`, `SYSCALL_GETCHAR` registered (§4.6.4)|
-| O4 | Use SYSENTER/SYSEXIT for fast system calls                      | **Achieved**   | MSRs programmed, `.kernel_umem` trampolines functional (§4.6.1)       |
-| O5 | Implement command parsing with argument support                  | **Achieved**   | `parse_command()` tokenises on whitespace, up to 16 args (§4.9.4)     |
-| O6 | Support program switching via `exec`                            | **Achieved**   | `do_exec()` replaces task with new ELF image (§4.10)                  |
-| O7 | Maintain kernel–user memory isolation                           | **Achieved**   | Separate CR3 per task; null-page trap at 0x0 (§4.3.2)                 |
-| O8 | Load user programs as PIE ELF-64 binaries                       | **Achieved**   | `elf64_load()` with `ELF_PIE` flag (§4.5)                            |
-| O9 | Provide line-editing capabilities (backspace)                    | **Achieved**   | `\b \b` destructive backspace in `read_line()` (§4.9.3)              |
-| O10| Support command chaining                                         | **Achieved**   | Semicolon splitting in `shell_loop()` (§4.9.6)                       |
+| O1 | Implement a user-space shell running in Ring 3                  | **Achieved**   | Shell executes via `IRETQ` to CPL 3 (`task_switch_and_exec()`, §3.6) |
+| O2 | Support interactive keyboard input via PS/2                     | **Achieved**   | Polling-based path through i8042 → keyboard → ring buffer (§3.9)      |
+| O3 | Provide `read()`/`write()` I/O system calls                    | **Achieved**   | `SYSCALL_READ`, `SYSCALL_WRITE`, `SYSCALL_GETCHAR` registered (§3.8.4)|
+| O4 | Use SYSENTER/SYSEXIT for fast system calls                      | **Achieved**   | MSRs programmed, `.kernel_umem` trampolines functional (§3.8.1)       |
+| O5 | Implement command parsing with argument support                  | **Achieved**   | `parse_command()` tokenises on whitespace, up to 16 args (§3.11.4)     |
+| O6 | Support program switching via `exec`                            | **Achieved**   | `do_exec()` replaces task with new ELF image (§3.12)                  |
+| O7 | Maintain kernel–user memory isolation                           | **Achieved**   | Separate CR3 per task; null-page trap at 0x0 (§3.5.2)                 |
+| O8 | Load user programs as PIE ELF-64 binaries                       | **Achieved**   | `elf64_load()` with `ELF_PIE` flag (§3.7)                            |
+| O9 | Provide line-editing capabilities (backspace)                    | **Achieved**   | `\b \b` destructive backspace in `read_line()` (§3.11.3)              |
+| O10| Support command chaining                                         | **Achieved**   | Semicolon splitting in `shell_loop()` (§3.11.6)                       |
 
 All ten design objectives are **fully achieved** in the current implementation.
 
@@ -374,11 +374,11 @@ MobyDick is unique among these systems in several respects:
    Position-Independent Executables, a technique not found in the other
    educational systems listed.  This enables flexible load-time address
    assignment but requires the character-by-character string initialisation
-   workaround (§4.13.1).
+   workaround (§3.16.1).
 
 3. **Polling-based keyboard input.**  While xv6, MINIX, and Pintos all
    use interrupt-driven keyboard input, MobyDick's polling model is a
-   pragmatic response to a QEMU emulation issue (§4.13).  The polling
+   pragmatic response to a QEMU emulation issue (§3.15).  The polling
    approach is architecturally simpler but less efficient.
 
 4. **Single-task exec-replace model.**  MobyDick does not implement `fork()`;
@@ -416,7 +416,7 @@ from bare-metal hardware.  In particular:
 - **Instruction timing** is approximate; QEMU does not model
   micro-architectural features such as pipeline stalls, cache misses, or
   branch mispredictions.
-- **The PS/2 interrupt delivery failure** (§4.13) may be specific to the
+- **The PS/2 interrupt delivery failure** (§3.15) may be specific to the
   QEMU version and configuration used; the polling workaround may be
   unnecessary on real hardware or under a different emulator.
 - **CR3 switch cost** under QEMU's software TLB is not representative of
@@ -488,7 +488,7 @@ The principal limitation is the polling-based keyboard model, which
 introduces a measurable (though imperceptible) latency overhead and
 prevents the kernel from buffering input during computation.  The root
 cause — an unmasked I/O APIC redirection entry for IRQ 1 — is understood
-and documented (§4.13), with a concrete fix identified for future work.
+and documented (§3.15), with a concrete fix identified for future work.
 
 The next chapter discusses these results in the broader context of the
 project's research questions and identifies directions for future

@@ -118,15 +118,11 @@ The remainder of this thesis is organised as follows:
 
 **Chapter 2: Literature Review** examines the theoretical and practical foundations of the work, covering microkernel architecture, the historical evolution of shell interfaces, POSIX system call design, x86 keyboard driver architectures, interrupt-driven vs. polling-based I/O, command processing models, user-kernel space communication mechanisms, and evaluation methodologies for operating system components.
 
-**Chapter 3: Design and Architecture** presents the system design, including the two-stage boot architecture, the system call framework, the keyboard driver design, the shell program structure, and the program switching mechanism. Architectural diagrams illustrate the data flow from keystroke through hardware controller, kernel driver, system call interface, and user-space shell processing.
+**Chapter 3: Research Methodology** justifies the adoption of Design Science Research (DSR) as the guiding methodology, maps Hevner et al.'s (2004) seven guidelines and Peffers et al.'s (2007) six-activity process model to the project, and then provides a detailed account of the design and development activity — the artefact's two-stage boot sequence, virtual-memory layout, task abstraction, ELF-64 loader, system-call mechanism, PS/2 keyboard driver, I/O system calls, interactive shell, program-switching mechanism, user-space C library, build system, and the engineering workarounds necessitated by QEMU emulation constraints.
 
-**Chapter 4: Implementation** provides a detailed account of the implementation, organised by component: the I/O system call handlers (`kernel/syscall_io.c`), the keyboard driver (`kernel/keyboard.c`), the PS/2 controller initialisation (`drivers/i8042/i8042.c`), the shell program (`user/shell/shell.c`), the exec system call (`kernel/syscall_exec.c`), the user-space library wrappers (`user/libc/include/syscall_user.h`), and the build system integration.
+**Chapter 5: Evaluation and Results** presents the evaluation of the artefact, including a 22-case functional test matrix, system-call path analysis, input-to-echo latency measurement, code-size and memory-footprint analysis, and a comparative assessment against xv6, MINIX 3, Pintos, and OS/161.  Threats to validity are explicitly discussed.
 
-**Chapter 5: Evaluation and Testing** presents the evaluation methodology and results, including functional test cases for all built-in commands, performance measurements (input latency, command execution time, boot-to-shell time), a comparative analysis against xv6 and MINIX shell implementations, and a usability assessment based on Nielsen's heuristics.
-
-**Chapter 6: Discussion** analyses the results, discusses the trade-offs inherent in the design decisions, examines the limitations of the current implementation, and identifies lessons learned during development.
-
-**Chapter 7: Conclusion and Future Work** summarises the research contributions, assesses the degree to which the objectives have been met, and outlines future development directions including interrupt-driven keyboard input, external command execution via fork/exec, command history, and filesystem integration.
+**Chapter 6: Conclusion and Future Work** revisits the research objectives, summarises the contributions, reflects on lessons learned, acknowledges limitations, and outlines a structured roadmap of future work including interrupt-driven keyboard input, automated testing, command history, process concurrency, and file-system integration.
 
 ---
 
