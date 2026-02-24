@@ -231,16 +231,19 @@ int read_line(char *buffer, int max_len) {
         
         if (c == '\n') {
             buffer[pos] = '\0';
+            write(1, "\n", 1);  // Echo newline in user space
             return pos;
         } else if (c == '\b' || c == 127) {  // Backspace or DEL
             if (pos > 0) {
                 pos--;
-                // Manually output backspace sequence to clear character from VGA
+                // Handle backspace in user space
                 // Write: backspace, space, backspace
                 write(1, "\b \b", 3);
             }
         } else if (c >= 32 && c < 127) {  // Printable character
             buffer[pos++] = c;
+            // Echo character in user space
+            write(1, &c, 1);
         }
         // Silently ignore non-printable characters
     }
