@@ -1,0 +1,44 @@
+Shell Implementation in MobyDick OS
+The shell is a minimal, interactive command interpreter running as a user-space program in this x86_64 microkernel OS. Here's a comprehensive breakdown:
+
+Source Location
+File	Purpose
+shell.c	Main shell source (~340 lines)
+user/shell/start.S	Entry point stub (_start → call main)
+shell.ld	PIE linker script
+build-shell.sh	Dedicated build script
+libc	User-space syscall wrappers & signal handling
+Architecture
+Single-task design — only one user process exists at a time. The shell is the default program launched at boot and the program returned to on exit().
+Runs in Ring 3 (user mode), loaded at virtual address 0x40000000 (1 GiB).
+Compiled as a PIE (Position-Independent Executable) ELF binary, then embedded directly into the kernel image as a binary blob (objcopy -I binary).
+Uses SYSENTER/SYSEXIT (Intel fast syscall) for all kernel transitions.
+Built-in Commands
+Command	Description
+help	Lists available commands
+echo <args>	Prints arguments to console
+exec <program>	Switches to another program (init, shell, testio)
+ls	Lists available programs
+Commands can be chained with semicolons: echo hello; echo world; help
+
+Syscall Interface
+Syscall	Number	Used For
+write	0x11	All console output
+getchar	0x12	Blocking keyboard read
+exec	0x02	Program switching
+exit	0x00	Exit (always returns to shell)
+I/O Handling
+Keyboard input: PS/2 polling-based driver (not interrupt-driven — a QEMU workaround) using Scancode Set 2, with a 256-byte ring buffer.
+User-space echo: The kernel's getchar does NOT echo characters. The shell's read_line() handles echoing and backspace editing entirely in user space.
+Output: Goes through the kernel's printk() via the write syscall.
+Program Execution (exec)
+When a user types exec testio, the kernel:
+
+Destroys the current shell task (task_free)
+Loads the new program's ELF from the embedded binary blob
+Sets up new page tables and switches to the new user-space process
+When that program calls exit(), the kernel always reloads the shell
+Notable Design Decisions
+Runtime string initialization: String literals in static initializers don't work correctly through the ELF loader, so all command names/descriptions are initialized character-by-character in init_commands().
+No filesystem: All 3 user programs (init, shell, testio) are compiled and linked directly into the kernel image at build time.
+No multitasking, pipes, redirection, history, tab completion, or scripting — this is a minimal educational shell demonstrating fundamental user-space/kernel interaction in a custom OS.
