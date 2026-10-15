@@ -51,19 +51,27 @@ void kernel_main() {
     printk("Kernel end at:                  0x%x\n", &kend);
     printk("Kernel size at Stage-1:         %l bytes\n", kernel_size_bytes);
     printk("\n");
+    printk("Initializing 8259A PIC...\n");
     init_8259A(0x20, 0x28);
+    printk("8259A PIC initialized.\n");
 
+    printk("Initializing startup modules...\n");
     startup_module_init();
+    printk("Startup modules initialized.\n");
+    printk("Initializing startup devices...\n");
     if (startup_device_init() < 0) {
-        printk("Failed to statrup device initialization\n");
+        printk("Failed to startup device initialization\n");
         hcf();
     }
+    printk("Startup devices initialized.\n");
 
     //remap memory
+    printk("Remapping memory...\n");
     if (remap_memory()) {
         printk("Failed to remap memory\n");
         hcf();
     }
+    printk("Memory remapped successfully.\n");
 
     //setup following interrupt handlers...
     unregister_interrupt_handler(0xe);
@@ -94,6 +102,32 @@ void kernel_main() {
     set_clocks();
 
     apic_timer_init();
+    
+    // Initialize PS/2 controller
+    extern int i8042_init(void);
+    printk("Initializing PS/2 controller...\n");
+    if (i8042_init() == 0) {
+        printk("PS/2 controller initialized successfully.\n");
+        
+        // Read back configuration to verify interrupts are enabled
+        outb(0x20, 0x64);  // Read command byte
+        delay(10);
+        if (inb(0x64) & 0x1) {  // Check if output buffer is full
+            uint8_t config = inb(0x60);
+            printk("i8042 config byte: 0x%x (Port1 IRQ %s)\n", 
+                   config, (config & 0x1) ? "ENABLED" : "DISABLED");
+        }
+    } else {
+        printk("Warning: PS/2 controller initialization failed.\n");
+    }
+    
+    // Initialize keyboard system
+    extern void keyboard_init(void);
+    extern void keyboard_interrupt_init(void);
+    keyboard_init();
+    keyboard_interrupt_init();
+    printk("Keyboard initialized (polling mode - QEMU workaround).\n");
+    
     int_enable();
 #ifdef __KTEST_APIC_TIMER__
     test_apic_timer();
@@ -168,8 +202,12 @@ void load_banner() {
 }
 
 void launch_user() {
-    extern addr_t _binary_init_start;
-    task_t *tsk = exec_user2((void*)&_binary_init_start);
+    //extern addr_t _binary_init_start;
+    //task_t *tsk = exec_user2((void*)&_binary_init_start);
+    //extern addr_t _binary_testio_start;
+    //task_t *tsk = exec_user2((void*)&_binary_testio_start);
+    extern addr_t _binary_shell_start;
+    task_t *tsk = exec_user2((void*)&_binary_shell_start);
     tsk = tsk;
 }
 

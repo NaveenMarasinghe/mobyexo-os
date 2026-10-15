@@ -73,6 +73,16 @@ uint8_t __console_putchar2__(char c) {
 	    break;
 	case CR:
 	    break;
+	case '\b':  // Backspace
+	    if (console_column > 0) {
+		console_column--;
+		// Overwrite the character with a space
+		__console_putentryat2__(' ', console_color, console_column);
+		// Update VGA memory directly
+		size_t pos = (console_row * CONSOLE_WIDTH) + console_column;
+		__console_memcpy__(' ', console_color, pos);
+	    }
+	    break;
 	default:
 	    write_flag = 1;
 	    if (console_column == CONSOLE_WIDTH) {

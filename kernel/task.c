@@ -89,7 +89,7 @@ int task_load_image(task_t *task, void *bin, uint8_t flags) {
             goto out;
         }
     }
-    /*if (flags & LOCATE_SYSEXIT_SYMS) {
+    if (flags & LOCATE_SYSEXIT_SYMS) {
         addr_t sym_addr = 0;
         if (!elf64_locate_sym((elf64_header_t*)ei.hdr, bin, "syscall_sysexit", &sym_addr)) {
             task->syscall_sysexit_stack = task->image_base_addr + (STACK_SIZE * PAGE_SIZE) - 64;
@@ -107,7 +107,7 @@ int task_load_image(task_t *task, void *bin, uint8_t flags) {
     task->stack_bot = task->image_base_addr;
     printk("Program stack frame at: %p\n", task->stack_top);
     printk("Program syscall stack frame at: %p\n", task->syscall_sysexit_stack);
-    printk("Program signal stack frame at: %p\n", task->signal_sysexit_stack);*/
+    printk("Program signal stack frame at: %p\n", task->signal_sysexit_stack);
 out:
     return ret;
 }

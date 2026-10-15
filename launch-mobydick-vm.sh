@@ -26,7 +26,8 @@ CPU="SandyBridge"
 #CPU="host"
 if [ -f 'qemu.log' ]; then rm qemu.log
 fi
-cmd="qemu-system-x86_64 $CPU_DUMP $GDB -rtc base=utc -drive file="${MOBYDICK_IMG}",index=0,media=disk,format=raw -cpu ${CPU} -smp cores=4,threads=1,sockets=1 -serial mon:stdio -boot a -m 4G ${VNC}"
+# Separate serial (for debug output) from display (for keyboard input)
+cmd="qemu-system-x86_64 $CPU_DUMP $GDB -rtc base=utc -drive file="${MOBYDICK_IMG}",index=0,media=disk,format=raw -cpu ${CPU} -smp cores=4,threads=1,sockets=1 -serial stdio -boot a -m 4G ${VNC}"
 #cmd="qemu-kvm $CPU_DUMP $GDB -drive file="${MOBYDICK_IMG}",index=0,media=disk,format=raw -cpu ${CPU} -serial mon:stdio -boot a -m 4G ${VNC}"
 echo $cmd
 $cmd &

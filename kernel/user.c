@@ -42,8 +42,9 @@ out:
 
 
 void reload_user(task_t *task) {
-   extern addr_t _binary_init_start;
-   task_copy_pages(task, (void*)task->elf_base_addr, &_binary_init_start); 
+   //extern addr_t _binary_init_start;
+   //task_copy_pages(task, (void*)task->elf_base_addr, &_binary_init_start); 
+   task_copy_pages(task, (void*)task->elf_base_addr, (void*)task->image_base_addr); 
    switch_to_user(task);
 }
 
@@ -96,13 +97,19 @@ task_t* exec_user2(void *img_addr) {
     }
    
     user_task = task;
+    printk("About to switch to user mode:\n");
+    printk("  entry_addr: %p\n", task->entry_addr);
+    printk("  stack_top: %p\n", task->stack_top);
+    printk("  cr3: %p\n", task->cr3);
     switch_to_user(task);
 out: 
     return task;
 }
 
 void switch_to_user(task_t *tsk) {
+    printk("Calling task_switch_and_exec...\n");
     task_switch_and_exec(tsk, EXEC_USER);
+    printk("ERROR: Returned from task_switch_and_exec!\n");
 }
 #endif //STAGE_1
 

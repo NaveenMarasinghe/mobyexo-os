@@ -13,9 +13,13 @@ int module_init(const void *data) {
 }
 
 int startup_module_init() {
+    printk("About to call kinit_start()...\n");
     kinit_start();
+    printk("kinit_start() completed.\n");
     int ret = 0;
+    printk("About to sort KINIT_GROUP_KSERVICES...\n");
     kinit_sort(KINIT_GROUP_KSERVICES);
+    printk("KINIT_GROUP_KSERVICES sorted.\n");
     if (kinit_load_group(KINIT_GROUP_KSERVICES) < 0) {
 	printk("Failed loading group KINIT_GROUP_KSERVICES\n");
 	ret = -1;

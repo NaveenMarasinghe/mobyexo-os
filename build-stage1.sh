@@ -17,7 +17,13 @@ echo $OBJCOPY
 SRC_ROOT=`pwd`
 IMG_DIR="$SRC_ROOT/sysimage"
 USER_DIR="$SRC_ROOT/user"
+SCHED_LIB="$USER_DIR/sched/simple-rr/libsched-srr.a"
+
+# Link user programs into kernel (only if they exist)
 INIT_BIN="$USER_DIR/init/init-blob.o"
+SHELL_BIN="$USER_DIR/shell/shell-blob.o"
+TESTIO_BIN="$USER_DIR/testio/testio-blob.o"
+
 KERNEL="mobydick-stage1"
 
 STAGE_DEF="-DSTAGE_1"
@@ -46,9 +52,9 @@ DEBUG_FLAGS="$DEBUG_FLAGS -D__KTIMER_PROFILE__"
 #KTESTS="$APIC_TEST_ON"
 KTESTS="" #"$KTIMER_TEST_ON" #"$CLK_TEST_ON" 
 
-CFLAGS="$BUILD_FLAGS $ARCH $DEBUG_FLAGS -mno-sse -fpic -ffreestanding -nostdlib -O1 -fno-strict-aliasing -fno-stack-protector -std=gnu99 -Wall -Wextra -Wno-unused-parameter"
+CFLAGS="$BUILD_FLAGS $ARCH $DEBUG_FLAGS -mno-sse -fno-pie -ffreestanding -nostdlib -O1 -fno-strict-aliasing -fno-stack-protector -std=gnu99 -Wall -Wextra -Wno-unused-parameter"
 
-LDFLAGS="-pie -N -ffreestanding -nostdlib"
+LDFLAGS="-no-pie -N -ffreestanding -nostdlib"
 LIBS="-lgcc"
 INCLUDES="-I. -I $SRC_ROOT -I $SRC_ROOT/include -I $SRC_ROOT/memory -I $SRC_ROOT/kernel"
 DISABLED_WARNINGS="-Wno-missing-braces"
@@ -86,9 +92,12 @@ $CC $CFLAGS -c task.c $DISABLED_WARNINGS $INCLUDES
 $CC $CFLAGS -c task_timer.c $INCLUDES
 $CC $CFLAGS -c syscall_foo.c $INCLUDES
 $CC $CFLAGS -c syscall_exit.c $INCLUDES
+$CC $CFLAGS -c syscall_exec.c $INCLUDES
 $CC $CFLAGS -c syscall_signal_return.c $INCLUDES
 $CC $CFLAGS -c syscall_timer.c $INCLUDES
 $CC $CFLAGS -c syscall_ucontext.c $INCLUDES
+$CC $CFLAGS -c syscall_io.c $INCLUDES
+$CC $CFLAGS -c keyboard.c $INCLUDES
 $CC $CFLAGS -c ucontext.S $INCLUDES 
 $CC $CFLAGS -c user.c $INCLUDES
 $CC $CFLAGS -c signal.c $INCLUDES
@@ -122,7 +131,9 @@ popd
 
 pushd $USER_DIR
 pwd
-./build-init.sh
+#./build-init.sh
+#./build-testio.sh
+./build-shell.sh
 popd
 
 $CC -I "$SRC_ROOT/boot" $LDFLAGS -N -T linker-stage1.ld -o "$KERNEL.elf" \
@@ -146,9 +157,12 @@ $CC -I "$SRC_ROOT/boot" $LDFLAGS -N -T linker-stage1.ld -o "$KERNEL.elf" \
 	"$SRC_ROOT/kernel/task_timer.o" \
 	"$SRC_ROOT/kernel/syscall_foo.o" \
 	"$SRC_ROOT/kernel/syscall_exit.o" \
+	"$SRC_ROOT/kernel/syscall_exec.o" \
 	"$SRC_ROOT/kernel/syscall_signal_return.o" \
 	"$SRC_ROOT/kernel/syscall_timer.o" \
 	"$SRC_ROOT/kernel/syscall_ucontext.o" \
+	"$SRC_ROOT/kernel/syscall_io.o" \
+	"$SRC_ROOT/kernel/keyboard.o" \
 	"$SRC_ROOT/kernel/ucontext.o" \
 	"$SRC_ROOT/kernel/user.o" \
 	"$SRC_ROOT/kernel/signal.o" \
@@ -172,7 +186,9 @@ $CC -I "$SRC_ROOT/boot" $LDFLAGS -N -T linker-stage1.ld -o "$KERNEL.elf" \
 	"$SRC_ROOT/memory/page.o" \
 	"$SRC_ROOT/abi/elf.o" \
 	"$SRC_ROOT/abi/elf64.o" \
-	"$INIT_BIN" \
+	$INIT_BIN \
+	$SHELL_BIN \
+	$TESTIO_BIN \
 	$LIBS
 
 $OBJCOPY --only-keep-debug "$KERNEL.elf" "$KERNEL.sym"

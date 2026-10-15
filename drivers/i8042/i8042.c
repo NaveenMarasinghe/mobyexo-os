@@ -32,9 +32,9 @@ int i8042_init() {
     //do we have 2 ports?
     uint8_t is_dual_channel = i8042_confb & I8042_CONF_PORT2_CLK;
     //Disable interrupts on port1 and port2 and disable translation.
-    i8042_confb &= !(I8042_CONF_PORT1_INTR);
-    i8042_confb &= !(I8042_CONF_PORT2_INTR);
-    i8042_confb &= !(I8042_CONF_PORT1_TRANS);
+    i8042_confb &= ~(I8042_CONF_PORT1_INTR);
+    i8042_confb &= ~(I8042_CONF_PORT2_INTR);
+    i8042_confb &= ~(I8042_CONF_PORT1_TRANS);
     //Write the new configuraion
     i8042_write_cmd(I8042_COMM_WRITE);
     if (!i8042_write_ready(WTIMEO)){
@@ -60,11 +60,11 @@ int i8042_init() {
     //Enable ports that work
     if (port1) {
 	i8042_write_cmd(I8042_COMM_ENABLE_PORT1);
-	i8042_confb |= !(I8042_CONF_PORT1_INTR);
+	i8042_confb |= I8042_CONF_PORT1_INTR;
     }
     if (port2) {
 	i8042_write_cmd(I8042_COMM_ENABLE_PORT2);
-	i8042_confb |= !(I8042_CONF_PORT2_INTR);
+	i8042_confb |= I8042_CONF_PORT2_INTR;
     }
     //Enable interrupts on port1 and port2
     i8042_write_cmd(I8042_COMM_WRITE);

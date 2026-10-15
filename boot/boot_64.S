@@ -46,7 +46,7 @@ kend:
  *	Enter the Kernel	*
  ********************************/
 _start:
-	movq	stack_top@GOTPCREL(%rip), %rsp
+	leaq	stack_top(%rip), %rsp
 	movq	%rsp, %rbp
 
         callq set_segment_regs

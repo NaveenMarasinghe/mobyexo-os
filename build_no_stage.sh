@@ -138,7 +138,18 @@ $OBJCOPY --only-keep-debug "$KERNEL.elf" "$KERNEL.sym"
 $OBJCOPY --strip-debug "$KERNEL.elf"
 $OBJCOPY -O binary "$KERNEL.elf" "$KERNEL.bin"
 
-echo "menuentry "MobyDick" { multiboot /boot/$KERNEL.elf console=ttyS0}" > grub.cfg
+cat > ./grub.cfg <<EOF
+set root=(hd0,msdos1)
+set prefix=(hd0,msdos1)/boot/grub2
+
+insmod multiboot
+insmod normal
+
+menuentry "MobyDick" {
+    multiboot /boot/$KERNEL.elf console=ttyS0
+    boot
+}
+EOF
 mkdir -p "$IMG_DIR/mnt"
 
 if [ "$PLATFORM" == "Linux" ]; then
